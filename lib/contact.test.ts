@@ -5,8 +5,18 @@ import { LINE_URL, lineChatUrl } from "./contact";
 const prefill = (url: string) => decodeURIComponent(url.slice(url.indexOf("?") + 1));
 
 describe("lineChatUrl", () => {
-  it("ไม่มีข้อความ → ลิงก์แชทเปล่า", () => {
+  it("ไม่มีข้อความ/ข้อความว่าง → ลิงก์เปิดบัญชีร้าน (ti/p) ไม่ใช่ oaMessage เปล่า", () => {
     expect(lineChatUrl()).toBe(LINE_URL);
+    expect(lineChatUrl("  \n ")).toBe(LINE_URL);
+    expect(LINE_URL).toBe("https://line.me/R/ti/p/@770judgg");
+  });
+  it("ลิงก์ที่มีข้อความ → oaMessage ของบัญชีเดียวกัน", () => {
+    expect(lineChatUrl("สวัสดี").startsWith("https://line.me/R/oaMessage/%40770judgg/?")).toBe(true);
+  });
+  it("ปุ่มเปล่าเปิดจากแอป Facebook (แปะ ?fbclid=…) → ไม่มีข้อความเข้าช่องแชท (ลิงก์ ti/p ไม่เอาส่วนหลัง ? เป็นข้อความ)", () => {
+    const u = new URL(LINE_URL + "?fbclid=IwSU9FWAWAJHpleHRuA2FlbQIxMAB");
+    expect(u.pathname).toBe("/R/ti/p/@770judgg");
+    expect(u.pathname).not.toContain("oaMessage");
   });
   it("ข้อความครบทุกตัวอักษร (ไทย/อีโมจิ/& ?) + ปิดท้ายด้วยขึ้นบรรทัดใหม่", () => {
     const msg = "📋 ขอใช้บริการ: ผ่อนเครื่อง\nที่อยู่: A&B ?=# 27000";

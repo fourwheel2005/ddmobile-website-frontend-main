@@ -25,20 +25,28 @@ export const LINE_AUTO_PHOTOS = process.env.NEXT_PUBLIC_LINE_AUTO_PHOTOS === "tr
 export const LINE_ADD_FRIEND_URL = "https://lin.ee/xzwMleE";
 
 /**
- * ลิงก์เข้าแชท LINE OA ตรง ๆ (deep link) — เปิดห้องแชทในแอปทันที ไม่ผ่านหน้าสแกน QR
- * เป็นรูปแบบเดียวที่พาข้อความ (prefill) ไปลงช่องแชทได้ จึงใช้อันนี้กับฟอร์มที่ต้องส่งรายละเอียด
+ * ปุ่ม "ทักไลน์" ที่ไม่มีข้อความเตรียมไว้ — ลิงก์เปิดบัญชีร้าน (ti/p) ในแอป LINE (ลูกค้าใหม่ = หน้าเพิ่มเพื่อน · เพื่อนแล้ว = กด "แชท")
+ *
+ * ⚠️ ห้ามใช้ลิงก์ oaMessage เปล่า ๆ (`line.me/R/oaMessage/@id/`) กับปุ่มแบบนี้:
+ * เบราว์เซอร์ในแอป Facebook แปะ `?fbclid=…` ต่อท้ายลิงก์ที่ออกนอกแอป และ oaMessage เอา "ทุกอย่างหลัง ?" ใส่ช่องแชท
+ * → ลูกค้าเห็นข้อความ `fbclid=IwSU9…` รอส่ง (เคยเกิดจริง) · ti/p ไม่สนสิ่งที่ต่อท้าย จึงไม่มีอะไรหลุดเข้าแชท
+ */
+export const LINE_URL = `https://line.me/R/ti/p/${LINE_ID}`;
+
+/**
+ * ลิงก์เข้าแชท LINE OA ตรง ๆ (deep link) — รูปแบบเดียวที่พาข้อความ (prefill) ไปลงช่องแชทได้ ใช้ผ่าน lineChatUrl() เท่านั้น
  * หมายเหตุ: บนเดสก์ท็อปที่ "ไม่ได้ติดตั้งแอป LINE" LINE จะ fallback เป็นหน้า QR และข้อความจะหาย
  *          → ฝั่งเรียกใช้ต้องมีทางสำรองให้คัดลอกข้อความเสมอ
  */
-export const LINE_URL = `https://line.me/R/oaMessage/${encodeURIComponent(LINE_ID)}/`;
+const LINE_MESSAGE_URL = `https://line.me/R/oaMessage/${encodeURIComponent(LINE_ID)}/`;
 
 /**
- * ลิงก์เข้าแชท LINE OA พร้อมข้อความที่พิมพ์รอไว้ในช่องแชทให้เลย
+ * ลิงก์เข้าแชท LINE OA พร้อมข้อความที่พิมพ์รอไว้ในช่องแชทให้เลย · ไม่มีข้อความ = {@link LINE_URL}
  * LINE เอา "ทุกอย่างหลัง ?" เป็นข้อความ — เบราว์เซอร์ในแอป Facebook แปะ `&fbclid=…` ต่อท้ายลิงก์ที่เปิดออกนอกแอป
  * → ปิดท้ายด้วยขึ้นบรรทัดใหม่ ให้ข้อความแปะท้ายไปอยู่บรรทัดของมันเอง ไม่ต่อติดบรรทัดสุดท้าย (เช่น รหัสไปรษณีย์)
  */
 export const lineChatUrl = (message?: string) =>
-  message ? `${LINE_URL}?${encodeURIComponent(message.trimEnd() + "\n")}` : LINE_URL;
+  message?.trim() ? `${LINE_MESSAGE_URL}?${encodeURIComponent(message.trimEnd() + "\n")}` : LINE_URL;
 
 export const TEL = "088-818-8385";
 export const TEL_HREF = "tel:0888188385";

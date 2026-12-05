@@ -7,10 +7,10 @@ describe("resolveLink — ปลายทางปุ่มหน้า Landing"
   it("LINE: ข้อความที่พิมพ์รอไว้ + ชื่อหน้า (แอดมินรู้ว่ามาจากแอดไหน)", () => {
     const r = resolveLink({ type: "LINE", value: "สนใจผ่อน iPhone 16" }, "โปรพฤศจิกา")!;
     expect(r.external).toBe(true);
-    expect(r.href.startsWith(LINE_URL + "?")).toBe(true);
+    expect(r.href.startsWith("https://line.me/R/oaMessage/%40770judgg/?")).toBe(true);
     expect(decodeURIComponent(r.href.split("?")[1])).toBe("สนใจผ่อน iPhone 16\n(จากหน้า: โปรพฤศจิกา)\n");
   });
-  it("LINE ไม่มีข้อความและไม่มีชื่อหน้า → ห้องแชทเปล่า", () => {
+  it("LINE ไม่มีข้อความและไม่มีชื่อหน้า → ลิงก์เปิดบัญชีร้าน (ไม่ใช่ oaMessage เปล่า — กัน fbclid เข้าแชท)", () => {
     expect(resolveLink({ type: "LINE", value: null })!.href).toBe(LINE_URL);
   });
   it("PHONE: ว่าง = เบอร์ร้าน · มีเบอร์ = tel: ตัวเลขล้วน", () => {
