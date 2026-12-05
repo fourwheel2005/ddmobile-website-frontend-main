@@ -102,7 +102,7 @@ export default async function ContactPage() {
           <div className="mx-auto mt-7 grid max-w-3xl grid-cols-1 gap-3 md:grid-cols-3">
             {[
               { icon: <MessageCircle className="h-6 w-6" />, label: "LINE Official", sub: "ไอโฟนผ่อนง่าย", href: LINE_URL },
-              { icon: <Users className="h-6 w-6" />, label: "Facebook Page", sub: "ไอโฟนผ่อนง่ายสำรอง", href: FACEBOOK_URL },
+              { icon: <Users className="h-6 w-6" />, label: "Facebook Page", sub: "ผ่อนง่ายนะ มาดีดีโมบาย", href: FACEBOOK_URL },
               { icon: <Phone className="h-6 w-6" />, label: "เบอร์โทรศัพท์", sub: TEL, href: TEL_HREF },
             ].map((c, i) => (
               <a key={i} href={c.href} target={c.href.startsWith("http") ? "_blank" : undefined} rel="noopener noreferrer"

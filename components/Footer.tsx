@@ -48,7 +48,7 @@ export default function Footer() {
             <a href={FACEBOOK_URL} target="_blank" rel="noopener noreferrer"
               className="flex items-center gap-3 rounded-xl border border-border-default bg-white p-3 transition-colors hover:border-yellow">
               <Facebook size={20} className="text-[#1877F2]" />
-              <span className="text-sm text-text-body">ไอโฟนผ่อนง่ายสำรอง</span>
+              <span className="text-sm text-text-body">ผ่อนง่ายนะ มาดีดีโมบาย</span>
             </a>
             <a href={TIKTOK_URL} target="_blank" rel="noopener noreferrer"
               className="flex items-center gap-3 rounded-xl border border-border-default bg-white p-3 transition-colors hover:border-yellow">

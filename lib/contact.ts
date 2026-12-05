@@ -50,6 +50,6 @@ export const lineChatUrl = (message?: string) =>
 
 export const TEL = "088-818-8385";
 export const TEL_HREF = "tel:0888188385";
-export const FACEBOOK_URL = "https://www.facebook.com/iphoneeasyinstallment";
+export const FACEBOOK_URL = "https://www.facebook.com/dfindd58dd";
 export const TIKTOK_URL = "https://www.tiktok.com/@ddmobile_";
 export const INSTAGRAM_URL = "https://www.instagram.com/ddmobileplus/";
