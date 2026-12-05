@@ -48,6 +48,22 @@ const LINE_MESSAGE_URL = `https://line.me/R/oaMessage/${encodeURIComponent(LINE_
 export const lineChatUrl = (message?: string) =>
   message?.trim() ? `${LINE_MESSAGE_URL}?${encodeURIComponent(message.trimEnd() + "\n")}` : LINE_URL;
 
+/**
+ * LINE OA "ไอโฟนแลกเงิน" — บอทคัดกรองผ่อนบอลลูน (repo linechatbotddmobile, BOT_PROFILE=exchange) แยกจาก OA ร้าน
+ * ลิงก์ย่อ https://lin.ee/X9bUn6n → https://line.me/R/ti/p/@666uohul (ตรวจแล้วด้วย HTTP 301)
+ */
+export const EXCHANGE_LINE_ID = "@666uohul";
+export const EXCHANGE_LINE_ADD_FRIEND_URL = "https://lin.ee/X9bUn6n";
+/** ข้อความที่ทำให้บอทตอบการ์ด "📱 ไอโฟนแลกเงิน" (ปุ่มบนการ์ด → เริ่มคัดกรอง) — ต้องตรงกับ BotProfile ฝั่งบอท */
+export const EXCHANGE_START_MESSAGE = "ไอโฟนแลกเงิน";
+/**
+ * ปุ่ม "เริ่มคัดกรองทาง LINE" — เปิดแชท OA ไอโฟนแลกเงินพร้อมข้อความเริ่มต้นในช่องแชท (ลูกค้ากดส่งเอง)
+ * ยังไม่เป็นเพื่อน: LINE ให้เพิ่มเพื่อนก่อน (บอทส่งการ์ดต้อนรับให้เองตอนเพิ่มเพื่อน)
+ * ปิดท้ายด้วยขึ้นบรรทัดใหม่ เหตุผลเดียวกับ lineChatUrl (fbclid จากแอป Facebook ไปอยู่บรรทัดของมันเอง — บอทตัดทิ้งให้)
+ */
+export const EXCHANGE_SCREENING_URL =
+  `https://line.me/R/oaMessage/${encodeURIComponent(EXCHANGE_LINE_ID)}/?${encodeURIComponent(EXCHANGE_START_MESSAGE + "\n")}`;
+
 export const TEL = "088-818-8385";
 export const TEL_HREF = "tel:0888188385";
 export const FACEBOOK_URL = "https://www.facebook.com/dfindd58dd";
