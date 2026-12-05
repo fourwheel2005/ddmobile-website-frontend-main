@@ -6,6 +6,7 @@
  *    + ลิงก์ระบบ /r (ดูรูปเครื่องจากแชท LINE) และ /d (QR ติดเครื่องหน้าร้าน → พาไปหน้าเครื่อง)
  *    + หน้ารีวิวร้าน /reviews และลิงก์ขอรีวิว /review/{token} (ลูกค้าที่ซื้อนอกเว็บไม่มีบัญชี)
  *    + หน้า Landing ยิงแอด /p/{slug} (คนจากโฆษณายังไม่มีบัญชี — ต้องเห็นคลิป/รีวิว/ปุ่มทักไลน์ได้ทันที)
+ *    + หน้าสินค้า /products และ /products/{id} (สวิตช์ PRODUCT_PAGES_PUBLIC ด้านล่าง)
  *  - หน้าอื่นทั้งหมด = สมาชิกเท่านั้น (allowlist: หน้าที่เพิ่มใหม่ถูกล็อกโดยอัตโนมัติ ไม่หลุดเพราะลืมตั้ง)
  *  - สมาชิกที่ข้อมูลยังไม่ครบ (ชื่อ/เบอร์/ที่อยู่) → พาไปเติมที่หน้าโปรไฟล์ก่อน แล้วกลับหน้าเดิม
  *
@@ -23,8 +24,22 @@ export const COMPLETE_PROFILE_PATH = "/profile";
 
 export type GateDecision = { type: "allow" } | { type: "redirect"; location: string };
 
-export const isPublicPath = (pathname: string) =>
-  PUBLIC_PATHS.has(pathname) || PUBLIC_PREFIXES.some((p) => pathname.startsWith(p));
+/**
+ * หน้าสินค้าเปิดให้คนที่ไม่ล็อกอินดูได้ (ตกลงกับร้าน 2026-12-05): รายการสินค้า /products + หน้าสินค้า /products/{id}
+ * เห็นครบเหมือนสมาชิก — ราคา ตัวเลือกสี/ความจุ สต็อก แผนผ่อน รีวิว ปุ่มซื้อทาง LINE
+ * ส่วนที่ยังต้องล็อกอินตามเดิม: ฟอร์มขอผ่อน (ขึ้นปุ่มสมัคร/เข้าสู่ระบบ แล้วพากลับหน้าเดิม) · ตะกร้า/ชำระเงิน · เปรียบเทียบ
+ *
+ * ↩️ กลับไปเป็น "สมาชิกเท่านั้น": เปลี่ยนเป็น false (หรือคอมเมนต์บรรทัด `true` แล้วเปิด `false`) แล้ว deploy
+ */
+export const PRODUCT_PAGES_PUBLIC = true;
+// export const PRODUCT_PAGES_PUBLIC = false;   // ← หน้าสินค้าเฉพาะสมาชิก (แบบเดิมก่อน 2026-12-05)
+
+/** /products หรือ /products/... (ไม่รวม /productsx) */
+export const isProductPath = (pathname: string) => pathname === "/products" || pathname.startsWith("/products/");
+
+export const isPublicPath = (pathname: string, productPagesPublic: boolean = PRODUCT_PAGES_PUBLIC) =>
+  PUBLIC_PATHS.has(pathname) || PUBLIC_PREFIXES.some((p) => pathname.startsWith(p))
+  || (productPagesPublic && isProductPath(pathname));
 
 /**
  * สวิตช์ฉุกเฉิน: NEXT_PUBLIC_MEMBERS_WALL=off → ปิดกำแพง (ดูสินค้าได้อิสระเหมือนก่อนมีกำแพง)

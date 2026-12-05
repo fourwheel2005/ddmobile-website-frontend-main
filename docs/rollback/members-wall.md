@@ -25,6 +25,10 @@
 - Frontend: `proxy.ts`, `lib/accessGate.ts`, `lib/session.ts`, `lib/profile.ts`, `lib/api.ts`, `app/login/page.tsx`, `app/profile/page.tsx`, `components/service/ServiceRequestForm.tsx`, `components/Navbar.tsx`, `app/admin/page.tsx`
 - Backend: `AuthController` (register → auto-login), `AuthService`, `RegisterRequestDto` (address + acceptTerms บังคับ), `AddressDto` (addressLine บังคับ), `ProfileDtos` (address บังคับ), `User.termsAcceptedAt`, `ServiceRequestService` + `SecurityConfig` (คำขอบริการต้องล็อกอิน), `V45__user_terms_accepted.sql`
 
+**อัปเดต 2026-12-05 — หน้าสินค้าเปิดสาธารณะ:** `/products` และ `/products/{id}` ดูได้โดยไม่ล็อกอิน (ราคา ตัวเลือก สต็อก แผนผ่อน รีวิว ปุ่มซื้อทาง LINE)
+· ฟอร์มขอผ่อนในหน้าสินค้ายังต้องล็อกอิน (ขึ้นปุ่มสมัคร/เข้าสู่ระบบ แล้วพากลับหน้าเดิม) · ตะกร้า/ชำระเงิน/เปรียบเทียบ/คำสั่งซื้อ ยังเฉพาะสมาชิก
+· กลับเป็นสมาชิกเท่านั้น: `lib/accessGate.ts` → `PRODUCT_PAGES_PUBLIC = false` (มีบรรทัดคอมเมนต์เตรียมไว้) แล้ว deploy
+
 ---
 
 ## ระดับ 1 — ปิดกำแพงฉุกเฉิน (ไม่แตะโค้ด, ~2–3 นาที)

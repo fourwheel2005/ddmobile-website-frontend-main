@@ -118,9 +118,12 @@ function ProductDetailContent() {
     if (WEB_CHECKOUT) return;
     let alive = true;
     const f = requestAnimationFrame(() => { const u = readStoredUser(); if (alive && u) setBuyer({ name: u.name, tel: u.tel }); });
-    api.get<Coupon[]>("/coupons/mine")
-      .then((r) => { if (alive) setCoupon(bestCoupon(Array.isArray(r.data) ? r.data : [])); })
-      .catch(() => { /* ไม่มีคูปอง/ผิดพลาด → ส่งข้อความโดยไม่มีโค้ด */ });
+    // คนที่ไม่ล็อกอิน (หน้าสินค้าเปิดสาธารณะ) ไม่มีคูปอง — ไม่ต้องยิง (ได้ 401 ทุกครั้ง)
+    if (readStoredUser()) {
+      api.get<Coupon[]>("/coupons/mine")
+        .then((r) => { if (alive) setCoupon(bestCoupon(Array.isArray(r.data) ? r.data : [])); })
+        .catch(() => { /* ไม่มีคูปอง/ผิดพลาด → ส่งข้อความโดยไม่มีโค้ด */ });
+    }
     return () => { alive = false; cancelAnimationFrame(f); };
   }, []);
 
