@@ -4,6 +4,7 @@ import { useParams, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
 import api from "@/lib/api";
+import { stockImageAt, stockImageLoader } from "@/lib/imageLoader";
 import { getCatalogItem } from "@/lib/catalog";
 import { baht } from "@/lib/money";
 import { stockPromo } from "@/lib/promo";
@@ -404,7 +405,8 @@ function ProductDetailContent() {
                   >
                     {/* รูปฝั่ง Stock ผ่าน normalize (ตัดขอบว่าง + margin สม่ำเสมอที่ต้นทาง) แล้ว —
                         ทั้งมือ 1/มือ 2/อุปกรณ์เสริมเฟรมเท่ากัน → object-contain ล้วน เต็มกรอบพอดี ไม่ต้อง zoom ชดเชยรายชนิด */}
-                    <Image src={mainImg} alt={item.productName} fill priority sizes="(max-width: 1024px) 92vw, 46vw"
+                    {/* loader → ขอรูปที่ BFF ย่อ+แคชไว้แล้วโดยตรง (เดิมผ่าน optimizer ของ Vercel ที่ต้องดึงต้นฉบับมา re-encode อีกรอบ) */}
+                    <Image src={mainImg} alt={item.productName} fill priority loader={stockImageLoader} sizes="(max-width: 1024px) 92vw, 46vw"
                            className={`object-contain transition-transform duration-300 ${item.sold ? "opacity-40 grayscale" : ""}`} />
                   </motion.div>
                 ) : (
@@ -427,7 +429,7 @@ function ProductDetailContent() {
                       aria-label={`ดูรูปที่ ${i + 1}`}
                     >
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={src} alt={`${item.productName} รูปที่ ${i + 1}`} className="h-full w-full object-contain" />
+                      <img src={stockImageAt(src, 200)} alt={`${item.productName} รูปที่ ${i + 1}`} loading="lazy" decoding="async" className="h-full w-full object-contain" />
                     </button>
                   ))}
                 </div>
@@ -522,7 +524,7 @@ function ProductDetailContent() {
                           >
                             {opt?.imageUrl && (
                               // eslint-disable-next-line @next/next/no-img-element
-                              <img src={opt.imageUrl} alt={c} className={`h-7 w-7 rounded object-cover ${soldOut ? "grayscale" : ""}`} />
+                              <img src={stockImageAt(opt.imageUrl, 200)} alt={c} className={`h-7 w-7 rounded object-cover ${soldOut ? "grayscale" : ""}`} />
                             )}
                             {c}
                             {soldOut && <span className="ml-1 rounded bg-text-heading/10 px-1 text-[11px] font-medium text-text-muted">หมด</span>}

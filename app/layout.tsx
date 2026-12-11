@@ -10,6 +10,13 @@ import { CookieConsentProvider } from "@/context/CookieConsentContext";
 import CookieConsent from "@/components/CookieConsent";
 import "./globals.css";
 
+/**
+ * รูปสินค้า + catalog มาจากโดเมน API (คนละโดเมนกับหน้าเว็บ) — เปิด TCP+TLS รอไว้ตั้งแต่ HTML มาถึง
+ * แทนที่จะเริ่มหลัง JS โหลด+hydrate เสร็จแล้วค่อยยิง /catalog (ตัด ~1 round-trip ออกจากทางของรูปแรก)
+ * ไม่ใส่ crossorigin: axios ส่ง withCredentials และ <img> ข้ามโดเมนก็ส่ง credentials → ใช้ connection ชุดเดียวกัน
+ */
+const API_ORIGIN = new URL(process.env.NEXT_PUBLIC_API_URL || "https://ddmobilewebsite.fourwheel.in.th/api/v1").origin;
+
 // Display (หัวข้อ/ตัวเลข) — Anuphan มี glyph ไทย+ละตินครบ (Space Grotesk เดิมไม่มีไทย → หัวข้อฟอนต์ผสม)
 const anuphan = Anuphan({
   variable: "--font-anuphan",
@@ -38,6 +45,9 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="th" className={`${anuphan.variable} ${plexThai.variable}`}>
+      <head>
+        <link rel="preconnect" href={API_ORIGIN} />
+      </head>
       {/* พื้นหลัง/ฟอนต์หลักกำหนดใน globals.css (@layer base body) */}
       <body className="antialiased">
         <CookieConsentProvider>

@@ -11,6 +11,17 @@ const nextConfig: NextConfig = {
       { protocol: "http", hostname: "localhost" },   // dev backend
     ],
   },
+  async headers() {
+    return [
+      {
+        // เฟรม iPhone Duo หน้าแรก (90 ไฟล์) — Vercel ตั้งค่าเริ่มต้นไฟล์ใน public/ เป็น max-age=0, must-revalidate
+        // ลูกค้าที่กลับมาเข้าเว็บจึงต้องถามเซิร์ฟเวอร์ซ้ำทีละไฟล์ทั้ง 90 ไฟล์ (วัดจริง ~1.9 วิ แม้มีไฟล์ในเครื่องแล้ว)
+        // ⚠️ immutable = เบราว์เซอร์ไม่ถามอีกเลย 1 ปี → ถ้าเรนเดอร์เฟรมใหม่ ต้องย้ายไปโฟลเดอร์ชื่อใหม่ (เช่น hero-duo-v2)
+        source: "/images/hero-duo/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
+    ];
+  },
 };
 
 export default nextConfig;

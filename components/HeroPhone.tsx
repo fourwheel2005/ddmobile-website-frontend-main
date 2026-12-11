@@ -47,8 +47,13 @@ export const HERO_INTRO_SECONDS = 5.5;
 /** ช่วงที่เครื่องหมุน+กาง (ที่เหลือคือป้ายทยอยขึ้นแล้วนิ่ง) */
 const PHONES_SECONDS = 3.6;
 const CHIPS_AT_SECONDS = PHONES_SECONDS;
-/** รอโหลดเฟรมได้นานสุดเท่านี้ ไม่ทันก็ข้าม intro (ไม่ให้ลูกค้ารอ) */
-const INTRO_LOAD_TIMEOUT_MS = 3000;
+/**
+ * ตอนตัดสินว่าจะเล่น intro แล้วเฟรมยังโหลดไม่ครบ — รอได้นานสุดเท่านี้ ไม่ทันก็ข้าม intro ไปโชว์ท่ากางทันที
+ * (เดิมรอ 3 วิโดยค้างภาพด้านหลังไว้ ลูกค้าบนเน็ตมือถือเห็นเครื่องค้างนิ่งจนรู้สึกว่ารูปโหลดช้า)
+ */
+const INTRO_READY_GRACE_MS = 500;
+/** โหลดเฟรมพร้อมกันกี่สาย — Vercel เสิร์ฟ HTTP/2 ยิงพร้อมกันได้ ช่วงรอคือ latency ไม่ใช่แบนด์วิดท์ */
+const FRAME_LOAD_LANES = 6;
 export const HERO_INTRO_STORAGE_KEY = "dd-hero-intro-v1";
 
 let introClaimedThisDocument = false;
@@ -159,6 +164,8 @@ export default function HeroPhone() {
   const [introStage, setIntroStage] = useState(0);
   const [view, setView] = useState<HeroDuoView>("open");
   const decided = useRef<boolean | null>(null);
+  /** ตัดสินแล้วว่าแท็บนี้ควรเล่น intro — รอให้เฟรมพร้อมก่อนค่อยเริ่มจริง */
+  const [introWanted, setIntroWanted] = useState(false);
 
   // ---------- เฟรม: โหลด + วาดบน canvas ----------
   const frame = useMotionValue<number>(VIEW_FRAME.open);
@@ -170,6 +177,8 @@ export default function HeroPhone() {
   const [drawn, setDrawn] = useState(false);
   const drawnIndex = useRef(-1);
   const tween = useRef<AnimationPlaybackControls | null>(null);
+  /** ภาพนิ่งท่ากาง (LCP, preload มากับ HTML) — เอา URL เดียวกันมาเป็นเฟรมกาง จะได้ไม่โหลดไฟล์ซ้ำ */
+  const staticImgRef = useRef<HTMLImageElement>(null);
 
   const draw = useCallback((force = false) => {
     const canvas = canvasRef.current;
@@ -215,7 +224,9 @@ export default function HeroPhone() {
         const n = queue[next++];
         const img = new window.Image();
         img.decoding = "async";
-        img.src = frameSrc(n, size);
+        // เฟรมกาง = ไฟล์เดียวกับภาพนิ่งที่ preload ไว้แล้ว (URL ตรงตัว รวม ?dpl=) → ได้จาก cache ทันที ไม่โหลดซ้ำ
+        const preloaded = n === VIEW_FRAME.open ? staticImgRef.current?.currentSrc : "";
+        img.src = preloaded || frameSrc(n, size);
         try { await img.decode(); } catch { continue; }   // เฟรมไหนพังข้ามไป — ใช้เฟรมใกล้เคียงแทน
         if (cancelled) return;
         images.current[n] = img;
@@ -224,7 +235,7 @@ export default function HeroPhone() {
         if (Math.abs(n - frame.get()) < 1.5 || drawnIndex.current < 0) draw(true);
       }
     };
-    void Promise.all([worker(), worker(), worker(), worker()]);   // 4 สายพร้อมกัน
+    void Promise.all(Array.from({ length: FRAME_LOAD_LANES }, worker));
     return () => { cancelled = true; };
   }, [draw, frame]);
 
@@ -242,8 +253,9 @@ export default function HeroPhone() {
         try { storage = window.sessionStorage; } catch { /* บาง browser โยน SecurityError ตอนแตะ storage */ }
         decided.current = claimHeroIntro(storage);
       }
-      if (decided.current) { frame.set(VIEW_FRAME.back); setView("back"); }
-      setPhase(decided.current ? "intro" : "idle");
+      // เล่น intro → ไปตัดสินต่อที่ effect ด้านล่าง (เริ่มเมื่อเฟรมครบเท่านั้น) · ไม่เล่น → โต้ตอบได้ทันที
+      if (decided.current) setIntroWanted(true);
+      else setPhase("idle");
     };
     // ป๊อปอัพ "สนใจบริการไหน" (IntentGate) จะเปิดทับครั้งแรกสุด → รอให้ปิดก่อน ไม่งั้น intro เล่นอยู่หลังฉากมืด
     if (decided.current !== null || isIntentSeen()) {
@@ -254,17 +266,22 @@ export default function HeroPhone() {
     return () => window.removeEventListener(INTENT_SEEN_EVENT, start);
   }, [reduceMotion, frame]);
 
-  // intro: รอเฟรมครบ (ไม่เกิน 3 วิ ไม่ทันก็ข้าม) แล้วเล่นหมุน+กาง · ป้ายทยอยตามเวลาเดิม
-  const [introRunning, setIntroRunning] = useState(false);
+  // intro เริ่มได้ก็ต่อเมื่อเฟรมครบแล้ว — ยังไม่ครบ รอสั้น ๆ ไม่ทันก็ข้ามไปท่ากางเลย
+  // (ไม่โชว์ด้านหลังค้างไว้ระหว่างรอ: ลูกค้าเห็นเครื่องนิ่งแล้วคิดว่ารูปโหลดช้า)
   useEffect(() => {
-    if (phase !== "intro" || introRunning) return;
-    if (allLoaded) { setIntroRunning(true); return; }
-    const t = window.setTimeout(() => { frame.set(VIEW_FRAME.open); setView("open"); setPhase("idle"); }, INTRO_LOAD_TIMEOUT_MS);
+    if (!introWanted || phase !== "pending") return;
+    if (allLoaded) {
+      frame.set(VIEW_FRAME.back);
+      setView("back");
+      setPhase("intro");
+      return;
+    }
+    const t = window.setTimeout(() => setPhase("idle"), INTRO_READY_GRACE_MS);
     return () => window.clearTimeout(t);
-  }, [phase, allLoaded, introRunning, frame]);
+  }, [introWanted, phase, allLoaded, frame]);
 
   useEffect(() => {
-    if (!introRunning || phase !== "intro") return;
+    if (phase !== "intro") return;
     setIntroStage(0);
     tween.current?.stop();
     tween.current = animate(frame, INTRO_KEYS.frames, {
@@ -278,7 +295,7 @@ export default function HeroPhone() {
       window.setTimeout(() => setPhase("idle"), HERO_INTRO_SECONDS * 1000),
     ];
     return () => timers.forEach((t) => window.clearTimeout(t));
-  }, [introRunning, phase, frame]);
+  }, [phase, frame]);
 
   /** ไปท่าที่เลือก — ระยะไกลใช้เวลานานขึ้น (หมุนครบเรื่อง ~1.3 วิ) */
   const goTo = useCallback((v: HeroDuoView) => {
@@ -292,6 +309,7 @@ export default function HeroPhone() {
 
   // แตะ/โฟกัส/กดคีย์ระหว่าง intro → ข้ามไปสถานะโต้ตอบได้ทันที (ไม่บังคับดูจนจบ)
   const skipIntro = () => {
+    if (phase === "pending" && introWanted) { setIntroWanted(false); setPhase("idle"); return; }
     if (phase !== "intro") return;
     tween.current?.stop();
     frame.set(VIEW_FRAME.open);
@@ -397,6 +415,7 @@ export default function HeroPhone() {
           {/* ภาพนิ่งท่ากาง (LCP) — ระหว่างรอเฟรมแรกขึ้น canvas · intro เริ่มจากด้านหลังจึงไม่โชว์ภาพนี้ */}
           {!drawn && phase !== "intro" && (
             <Image
+              ref={staticImgRef}
               src={frameSrc(VIEW_FRAME.open, 1100)}
               alt=""
               fill

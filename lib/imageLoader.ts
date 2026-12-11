@@ -14,6 +14,14 @@ import type { ImageLoaderProps } from "next/image";
 const ALLOWED_WIDTHS = [200, 400, 800, 1200] as const;
 
 export function stockImageLoader({ src, width }: ImageLoaderProps): string {
+  return stockImageAt(src, width);
+}
+
+/**
+ * URL รูปจาก Stock ที่ย่อไว้ให้กว้างอย่างน้อย `width` (ปัดขึ้นเป็นค่าที่ BFF รองรับ)
+ * ใช้กับ `<img>` ธรรมดาที่ไม่ผ่าน next/image เช่นรูปย่อในแกลเลอรี — กันโหลดต้นฉบับหลายร้อย KB มาใส่กรอบ 64px
+ */
+export function stockImageAt(src: string, width: number): string {
   const base = src.split("?")[0];
   // เฉพาะรูปที่ proxy มาจาก Stock เท่านั้น — อย่างอื่น (โลโก้/รูป local) คืนเดิมไว้ให้ optimizer จัดการ
   if (!/\/api\/v1\/stock-image\/[^/?#]+$/.test(base)) return src;
