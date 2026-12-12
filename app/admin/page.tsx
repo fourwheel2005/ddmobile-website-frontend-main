@@ -15,6 +15,7 @@ import StockInventory from "@/components/StockInventory";
 import NotificationBell from "@/components/NotificationBell";
 import SalesLogs from "@/components/SalesLogs";
 import InstallmentManager from "@/components/InstallmentManager";
+import PaymentNoticeLinkCard from "@/components/PaymentNoticeLinkCard";
 import EmployeeManager from "@/components/EmployeeManager";
 import CouponAdmin from "@/components/CouponAdmin";
 import PromotionManager from "@/components/PromotionManager";
@@ -662,7 +663,7 @@ export default function AdminDashboard() {
               {activeMenu === "กระทบยอด (เว็บ↔Stock)" && <ReconciliationView />}
 
               {/* ตารางผ่อน (overlay DD เอง) */}
-              {activeMenu === "ตารางผ่อน" && <InstallmentManager />}
+              {activeMenu === "ตารางผ่อน" && <><PaymentNoticeLinkCard /><InstallmentManager /></>}
 
               {/* จัดการพนักงาน (ROLE_ADMIN เท่านั้น) */}
               {activeMenu === "จัดการพนักงาน" && <EmployeeManager />}

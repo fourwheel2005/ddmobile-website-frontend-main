@@ -18,6 +18,12 @@ describe("gate — กำแพงสมาชิก", () => {
     expect(gate("/compare", "", undefined).type).toBe("redirect");                          // /p ไม่ได้เปิดหน้าอื่นตาม
     expect(isPublicPath("/review")).toBe(false);
   });
+  it("หน้าประกาศการชำระค่างวด (ลิงก์ที่แอดมินส่งให้ลูกค้าผ่อน) เปิดได้โดยไม่ล็อกอิน — เฉพาะ path นี้", () => {
+    expect(gate("/payment-notice", "", undefined)).toEqual({ type: "allow" });
+    expect(gate("/payment-notice", "?fbclid=x", undefined)).toEqual({ type: "allow" });
+    expect(isPublicPath("/payment-notice/x")).toBe(false);
+    expect(isPublicPath("/payment")).toBe(false);
+  });
   it("ไม่ล็อกอิน → /login พร้อมหน้าเดิม (รวม query)", () => {
     expect(gate("/orders/9", "?tab=slip&x=%2Fa", undefined)).toEqual({
       type: "redirect", location: "/login?redirect=%2Forders%2F9%3Ftab%3Dslip%26x%3D%252Fa",

@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <title>หลังบ้าน · ลิงก์ประกาศการชำระค่างวด</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@500;600;700&family=IBM+Plex+Sans+Thai:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --blue-900: #1E3A8A; --blue-700: #1D4ED8; --blue-600: #2563EB; --blue-500: #3B82F6;
+      --blue-200: #BFDBFE; --blue-100: #DBEAFE; --blue-50: #EFF6FF;
+      --ink: #0F172A; --text: #1E293B; --muted: #475569; --line: #E2E8F0; --bg: #F8FAFC; --white: #FFFFFF;
+      --ok-ink: #15803D; --ok-bg: #F0FDF4;
+      --font-head: "Anuphan", "IBM Plex Sans Thai", system-ui, sans-serif;
+      --font-body: "IBM Plex Sans Thai", "Anuphan", system-ui, sans-serif;
+      --ease-out: cubic-bezier(.2, .8, .2, 1);
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; font-family: var(--font-body); font-size: 15px; line-height: 1.6; color: var(--text); background: var(--bg); }
+    h1, h2, h3 { font-family: var(--font-head); color: var(--ink); margin: 0; line-height: 1.3; }
+    p { margin: 0; }
+    :focus-visible { outline: 3px solid var(--blue-500); outline-offset: 2px; border-radius: 6px; }
+
+    /* กรอบจำลองหน้าแอดมิน — ของจริงจะวางการ์ดนี้ในหน้าแอดมินที่มีอยู่ */
+    .mock-bar { background: var(--white); border-bottom: 1px solid var(--line); padding: 14px 20px; display: flex; align-items: center; gap: 10px; }
+    .mock-bar img { width: 30px; height: 30px; border-radius: 8px; }
+    .mock-bar b { font-family: var(--font-head); }
+    .mock-bar .crumb { color: var(--muted); font-size: 14px; }
+    .wrap { max-width: 760px; margin: 0 auto; padding: 24px 16px 48px; }
+    .note-design { font-size: 13px; color: var(--muted); margin-bottom: 12px; }
+
+    .card { background: var(--white); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 1px 2px rgba(15,23,42,.04), 0 6px 18px rgba(15,23,42,.05); overflow: hidden; }
+    .card-head { display: flex; gap: 14px; align-items: flex-start; padding: 20px 20px 16px; border-bottom: 1px solid var(--line); background: linear-gradient(180deg, var(--blue-50), var(--white)); }
+    .card-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--blue-700); color: var(--white); flex-shrink: 0; }
+    .card-head h2 { font-size: 18px; }
+    .card-head p { color: var(--muted); font-size: 14px; margin-top: 2px; }
+    .badge { margin-left: auto; white-space: nowrap; font-size: 12px; font-weight: 600; color: var(--blue-900); background: var(--blue-100); padding: 4px 10px; border-radius: 999px; }
+
+    .card-body { padding: 18px 20px 20px; display: grid; gap: 18px; }
+    .label { display: block; font-weight: 600; color: var(--ink); font-size: 14px; margin-bottom: 6px; }
+    .row { display: flex; gap: 8px; }
+    .url {
+      flex: 1; min-width: 0; min-height: 44px; padding: 10px 12px;
+      font: 500 15px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--blue-900);
+      background: var(--blue-50); border: 1px solid var(--blue-200); border-radius: 12px;
+    }
+    .btn {
+      -webkit-appearance: none; appearance: none; border: 0; cursor: pointer; text-decoration: none;
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      min-height: 44px; padding: 10px 16px; border-radius: 12px; white-space: nowrap;
+      font-family: var(--font-head); font-size: 15px; font-weight: 600;
+      transition: background-color .18s var(--ease-out), transform .12s var(--ease-out), color .18s;
+    }
+    .btn:active { transform: scale(.98); }
+    .btn-primary { background: var(--blue-700); color: var(--white); }
+    .btn-primary:hover { background: var(--blue-900); }
+    .btn-secondary { background: var(--white); color: var(--blue-700); border: 1px solid var(--blue-200); }
+    .btn-secondary:hover { background: var(--blue-50); }
+    .btn.done { background: var(--ok-bg); color: var(--ok-ink); border: 1px solid #BBF7D0; }
+
+    .msg {
+      white-space: pre-wrap; margin: 0; padding: 14px 16px; border-radius: 14px;
+      background: #F1F5F9; border: 1px solid var(--line); font: 15px/1.65 var(--font-body); color: var(--text);
+    }
+    .msg-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+
+    .info { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 12px; background: var(--blue-50); color: var(--blue-900); font-size: 14px; }
+    .info code { font-family: ui-monospace, Menlo, monospace; background: var(--white); padding: 1px 6px; border-radius: 6px; border: 1px solid var(--blue-100); }
+
+    .toast {
+      position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 12px); opacity: 0; pointer-events: none;
+      display: inline-flex; align-items: center; gap: 8px; padding: 12px 16px; border-radius: 999px;
+      background: var(--ink); color: var(--white); font-weight: 500; box-shadow: 0 10px 30px rgba(15,23,42,.25);
+      transition: opacity .2s var(--ease-out), transform .2s var(--ease-out);
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    @media (max-width: 560px) {
+      .row { flex-direction: column; }
+      .row .btn { width: 100%; }
+      .badge { display: none; }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }
+  </style>
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="i-megaphone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></symbol>
+      <symbol id="i-link" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></symbol>
+      <symbol id="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></symbol>
+      <symbol id="i-external" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></symbol>
+      <symbol id="i-chat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1 1 21 12z"/></symbol>
+    </defs>
+  </svg>
+
+  <div class="mock-bar">
+    <img src="../../public/images/logo.png" alt="" width="30" height="30" />
+    <b>DD Mobile Admin</b><span class="crumb">/ เครื่องมือ / ลิงก์ส่งลูกค้า</span>
+  </div>
+
+  <main class="wrap">
+    <p class="note-design">ตัวอย่างการ์ดในหลังบ้าน (design) — ของจริงจะอยู่ในหน้าแอดมินเดิม</p>
+
+    <section class="card" aria-labelledby="t">
+      <div class="card-head">
+        <span class="card-icon" aria-hidden="true"><svg width="22" height="22"><use href="#i-megaphone"/></svg></span>
+        <div>
+          <h2 id="t">ลิงก์ประกาศการชำระค่างวด</h2>
+          <p>ส่งให้ลูกค้าผ่อนอ่านเงื่อนไขการโอน แล้วกดยืนยันรับทราบกลับมาทาง LINE</p>
+        </div>
+        <span class="badge">ลูกค้าทุกคน</span>
+      </div>
+
+      <div class="card-body">
+        <div>
+          <label class="label" for="url">ลิงก์</label>
+          <div class="row">
+            <input class="url" id="url" type="text" readonly value="https://www.ddmobileshop.com/payment-notice" />
+            <button type="button" class="btn btn-primary" data-copy-target="url" data-label="คัดลอกลิงก์">
+              <svg width="18" height="18" aria-hidden="true"><use href="#i-copy"/></svg><span>คัดลอกลิงก์</span>
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <span class="label" id="msgLabel">ข้อความพร้อมลิงก์ (วางในแชทลูกค้าได้เลย)</span>
+          <pre class="msg" id="msg" aria-labelledby="msgLabel">📌 ประกาศสำคัญจากดีดีโมบาย
+เรื่องการชำระค่างวด / ฝากยอดค่างวด
+
+ชื่อผู้ทำสัญญา และชื่อบัญชีผู้โอน ต้องเป็นชื่อเดียวกันเท่านั้น
+กรุณาอ่านรายละเอียดและกดยืนยันรับทราบที่ลิงก์นี้ครับ 👇
+https://www.ddmobileshop.com/payment-notice</pre>
+          <div class="msg-actions">
+            <button type="button" class="btn btn-primary" data-copy-target="msg" data-label="คัดลอกข้อความ">
+              <svg width="18" height="18" aria-hidden="true"><use href="#i-copy"/></svg><span>คัดลอกข้อความ</span>
+            </button>
+            <a class="btn btn-secondary" href="index.html" target="_blank" rel="noopener">
+              <svg width="18" height="18" aria-hidden="true"><use href="#i-external"/></svg>เปิดดูหน้าที่ลูกค้าเห็น
+            </a>
+          </div>
+        </div>
+
+        <p class="info">
+          <svg width="18" height="18" aria-hidden="true" style="margin-top:3px;flex-shrink:0"><use href="#i-chat"/></svg>
+          <span>ลูกค้ากด “ยืนยันรับทราบ” แล้ว ข้อความยืนยันจะเข้าแชท LINE <code>@051dzabd</code> (lin.ee/NAZO2sC) พร้อมชื่อผู้ทำสัญญา — ใช้เป็นหลักฐานการรับทราบได้</span>
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite">
+    <svg width="18" height="18" aria-hidden="true"><use href="#i-check"/></svg><span id="toastText"></span>
+  </div>
+
+  <script>
+    (function () {
+      var toast = document.getElementById("toast"), toastText = document.getElementById("toastText"), timer;
+      function showToast(t) { toastText.textContent = t; toast.classList.add("show"); clearTimeout(timer); timer = setTimeout(function () { toast.classList.remove("show"); }, 2000); }
+      function copyText(text) {
+        if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text);
+        return new Promise(function (resolve, reject) {
+          var ta = document.createElement("textarea"); ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+          document.body.appendChild(ta); ta.select();
+          try { document.execCommand("copy") ? resolve() : reject(); } catch (e) { reject(e); }
+          document.body.removeChild(ta);
+        });
+      }
+      document.querySelectorAll("[data-copy-target]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var el = document.getElementById(btn.dataset.copyTarget);
+          var text = el.value !== undefined && el.tagName === "INPUT" ? el.value : el.textContent;
+          copyText(text).then(function () {
+            btn.classList.add("done");
+            btn.querySelector("span").textContent = "คัดลอกแล้ว";
+            btn.querySelector("use").setAttribute("href", "#i-check");
+            showToast(btn.dataset.copyTarget === "url" ? "คัดลอกลิงก์แล้ว" : "คัดลอกข้อความแล้ว");
+            setTimeout(function () {
+              btn.classList.remove("done");
+              btn.querySelector("span").textContent = btn.dataset.label;
+              btn.querySelector("use").setAttribute("href", "#i-copy");
+            }, 2000);
+          }, function () { showToast("คัดลอกไม่ได้ กรุณาเลือกข้อความแล้วคัดลอกเอง"); });
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

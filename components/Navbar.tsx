@@ -1,6 +1,6 @@
 "use client";
 import { useState, useEffect, useRef } from 'react';
-import { isLandingPath } from "@/lib/campaign";
+import { isChromelessPath } from "@/lib/chromeless";
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -73,8 +73,8 @@ export default function Navbar() {
     window.location.href = "/";
   };
 
-  // หลังบ้าน = app shell ของตัวเอง · หน้า Landing ยิงแอด = หน้าเดี่ยวไม่มีเมนู (lib/campaign isLandingPath)
-  if (pathname.startsWith('/admin') || isLandingPath(pathname)) return null;
+  // หลังบ้าน = app shell ของตัวเอง · หน้า Landing ยิงแอด + หน้าประกาศค่างวด = หน้าเดี่ยวไม่มีเมนู (lib/chromeless)
+  if (pathname.startsWith('/admin') || isChromelessPath(pathname)) return null;
 
   const navLinks = [
     { name: 'หน้าหลัก', href: '/', icon: Home },

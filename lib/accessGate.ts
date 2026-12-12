@@ -6,6 +6,7 @@
  *    + ลิงก์ระบบ /r (ดูรูปเครื่องจากแชท LINE) และ /d (QR ติดเครื่องหน้าร้าน → พาไปหน้าเครื่อง)
  *    + หน้ารีวิวร้าน /reviews และลิงก์ขอรีวิว /review/{token} (ลูกค้าที่ซื้อนอกเว็บไม่มีบัญชี)
  *    + หน้า Landing ยิงแอด /p/{slug} (คนจากโฆษณายังไม่มีบัญชี — ต้องเห็นคลิป/รีวิว/ปุ่มทักไลน์ได้ทันที)
+ *    + หน้าประกาศการชำระค่างวด /payment-notice (แอดมินส่งลิงก์ให้ลูกค้าผ่อนทางแชท — ลูกค้าส่วนใหญ่ไม่มีบัญชีเว็บ)
  *    + หน้าสินค้า /products และ /products/{id} (สวิตช์ PRODUCT_PAGES_PUBLIC ด้านล่าง)
  *  - หน้าอื่นทั้งหมด = สมาชิกเท่านั้น (allowlist: หน้าที่เพิ่มใหม่ถูกล็อกโดยอัตโนมัติ ไม่หลุดเพราะลืมตั้ง)
  *  - สมาชิกที่ข้อมูลยังไม่ครบ (ชื่อ/เบอร์/ที่อยู่) → พาไปเติมที่หน้าโปรไฟล์ก่อน แล้วกลับหน้าเดิม
@@ -18,7 +19,7 @@ export const SESSION_COOKIE = "dd_session";
 export type SessionState = "c" | "i";
 
 // ลืมรหัสผ่าน/ตั้งรหัสใหม่ต้องเปิดสาธารณะ — คนที่ใช้หน้านี้คือคนที่เข้าสู่ระบบไม่ได้
-export const PUBLIC_PATHS = new Set(["/", "/login", "/forgot-password", "/reset-password", "/privacy", "/contact", "/sell", "/trade-in", "/services", "/installments", "/reviews"]);
+export const PUBLIC_PATHS = new Set(["/", "/login", "/forgot-password", "/reset-password", "/privacy", "/contact", "/sell", "/trade-in", "/services", "/installments", "/reviews", "/payment-notice"]);
 export const PUBLIC_PREFIXES = ["/r/", "/d/", "/review/", "/p/"];
 export const COMPLETE_PROFILE_PATH = "/profile";
 

@@ -1,0 +1,65 @@
+import { describe, it, expect } from "vitest";
+import {
+  PAYMENT_ACCOUNT, PAYMENT_NOTICE_PATH, accountDigits, cleanContractName,
+  paymentAckLineUrl, paymentAckMessage, paymentNoticeShareMessage, paymentNoticeUrl,
+} from "./paymentNotice";
+import { EXCHANGE_LINE_ID, LINE_ID, PAYMENT_LINE_ID } from "./contact";
+
+const decodeLineMessage = (url: string) => decodeURIComponent(url.split("/?")[1]);
+
+describe("บัญชีรับชำระค่างวด", () => {
+  it("ตรงกับประกาศของร้าน (กสิกรไทย 236-8-29626-3 บจก.บัดดี้ดี ดิเทล)", () => {
+    expect(PAYMENT_ACCOUNT.number).toBe("236-8-29626-3");
+    expect(PAYMENT_ACCOUNT.name).toBe("บจก.บัดดี้ดี ดิเทล");
+    expect(PAYMENT_ACCOUNT.bank).toContain("กสิกรไทย");
+  });
+  it("ปุ่มคัดลอกได้ตัวเลขล้วน 10 หลัก (วางในแอปธนาคารได้ทันที)", () => {
+    expect(accountDigits()).toBe("2368296263");
+  });
+});
+
+describe("ข้อความยืนยันรับทราบใน LINE", () => {
+  it("มีเงื่อนไข + บัญชีร้าน + ชื่อผู้ทำสัญญา และปิดท้ายด้วยขึ้นบรรทัด (กัน fbclid ต่อติดชื่อ)", () => {
+    const m = paymentAckMessage("สมชาย ใจดี");
+    expect(m.startsWith("✅ รับทราบประกาศการชำระค่างวดแล้ว\n")).toBe(true);
+    expect(m).toContain("จะโอนจากบัญชีชื่อเดียวกับผู้ทำสัญญาเท่านั้น");
+    expect(m).toContain("กสิกรไทย 236-8-29626-3 (บจก.บัดดี้ดี ดิเทล)");
+    expect(m.endsWith("ชื่อผู้ทำสัญญา: สมชาย ใจดี\n")).toBe(true);
+  });
+  it("ไม่กรอกชื่อ = เว้นไว้ให้พิมพ์ต่อในแชท", () => {
+    expect(paymentAckMessage().endsWith("ชื่อผู้ทำสัญญา: \n")).toBe(true);
+    expect(paymentAckMessage("   ").endsWith("ชื่อผู้ทำสัญญา: \n")).toBe(true);
+  });
+  it("ชื่อที่วางมาหลายบรรทัด/ช่องว่างซ้ำ ถูกยุบเป็นบรรทัดเดียว ยาวไม่เกิน 80", () => {
+    expect(cleanContractName("  สมชาย \n\t ใจดี  ")).toBe("สมชาย ใจดี");
+    expect(cleanContractName("ก".repeat(200))).toHaveLength(80);
+  });
+  it("เปิดแชท OA ประกาศค่างวด @051dzabd (ไม่ใช่ OA ร้าน/ไอโฟนแลกเงิน) พร้อมข้อความ", () => {
+    expect(PAYMENT_LINE_ID).toBe("@051dzabd");
+    expect(PAYMENT_LINE_ID).not.toBe(LINE_ID);
+    expect(PAYMENT_LINE_ID).not.toBe(EXCHANGE_LINE_ID);
+    const url = paymentAckLineUrl("สมชาย ใจดี");
+    expect(url.startsWith("https://line.me/R/oaMessage/%40051dzabd/?")).toBe(true);
+    expect(decodeLineMessage(url)).toBe(paymentAckMessage("สมชาย ใจดี"));
+  });
+  it("ชื่อที่มี & ? # ไม่ทำให้ลิงก์แตก", () => {
+    const url = paymentAckLineUrl("A&B ?#x");
+    expect(url.split("/?")[1]).not.toMatch(/[&?#\s]/);
+    expect(decodeLineMessage(url)).toContain("ชื่อผู้ทำสัญญา: A&B ?#x");
+  });
+});
+
+describe("ลิงก์ + ข้อความที่แอดมินส่งให้ลูกค้า", () => {
+  it("ลิงก์เต็มจาก origin ของหน้าที่เปิดอยู่", () => {
+    expect(PAYMENT_NOTICE_PATH).toBe("/payment-notice");
+    expect(paymentNoticeUrl("https://www.ddmobileshop.com")).toBe("https://www.ddmobileshop.com/payment-notice");
+    expect(paymentNoticeUrl("https://www.ddmobileshop.com/")).toBe("https://www.ddmobileshop.com/payment-notice");
+  });
+  it("ข้อความมีหัวข้อประกาศ + กฎชื่อตรงกัน และจบด้วยลิงก์บรรทัดของมันเอง (LINE ทำเป็นลิงก์กดได้)", () => {
+    const url = "https://www.ddmobileshop.com/payment-notice";
+    const lines = paymentNoticeShareMessage(url).split("\n");
+    expect(lines[0]).toBe("📌 ประกาศสำคัญจากดีดีโมบาย");
+    expect(lines).toContain("ชื่อผู้ทำสัญญา และชื่อบัญชีผู้โอน ต้องเป็นชื่อเดียวกันเท่านั้น");
+    expect(lines.at(-1)).toBe(url);
+  });
+});

@@ -69,3 +69,9 @@ export const TEL_HREF = "tel:0888188385";
 export const FACEBOOK_URL = "https://www.facebook.com/dfindd58dd";
 export const TIKTOK_URL = "https://www.tiktok.com/@ddmobile_";
 export const INSTAGRAM_URL = "https://www.instagram.com/ddmobileplus/";
+
+/**
+ * LINE OA รับ "ยืนยันรับทราบประกาศการชำระค่างวด" (หน้า /payment-notice) — แยกจาก OA ร้านและ OA ไอโฟนแลกเงิน
+ * ลิงก์ย่อ https://lin.ee/NAZO2sC → https://line.me/R/ti/p/@051dzabd (ตรวจแล้วด้วย HTTP 301)
+ */
+export const PAYMENT_LINE_ID = "@051dzabd";
