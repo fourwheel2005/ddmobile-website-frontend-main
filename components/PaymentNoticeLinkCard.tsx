@@ -30,7 +30,7 @@ export default function PaymentNoticeLinkCard() {
         <span aria-hidden className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-blue-50 text-blue-700"><Megaphone size={20} /></span>
         <div className="min-w-0 flex-1">
           <h2 id="pn-admin-title" className="font-display text-base font-bold text-text-heading">ลิงก์ประกาศการชำระค่างวด</h2>
-          <p className="text-xs text-text-muted">ส่งให้ลูกค้าผ่อนอ่านเงื่อนไข “ชื่อผู้ทำสัญญา = ชื่อบัญชีผู้โอน” แล้วกดยืนยันรับทราบทาง LINE</p>
+          <p className="text-xs text-text-muted">ส่งให้ลูกค้าผ่อนอ่านประกาศ + ระเบียบการผ่อนชำระทั้งหมด แล้วกดยินยอมทาง LINE</p>
         </div>
       </div>
 
@@ -66,7 +66,7 @@ export default function PaymentNoticeLinkCard() {
 
       <p className="mt-3 flex items-start gap-1.5 text-[11px] leading-relaxed text-text-muted">
         <Info size={13} aria-hidden className="mt-0.5 shrink-0" />
-        ลูกค้ากดยืนยันแล้ว แชทจะเปิดที่ LINE OA <code className="rounded bg-bg-subtle px-1 font-mono">{PAYMENT_LINE_ID}</code> พร้อมข้อความ “✅ รับทราบประกาศการชำระค่างวดแล้ว” — ลูกค้าต้องกดส่งเอง
+        ลูกค้ากดยืนยันแล้ว แชทจะเปิดที่ LINE OA <code className="rounded bg-bg-subtle px-1 font-mono">{PAYMENT_LINE_ID}</code> พร้อมข้อความ “✅ ยินยอมและยอมรับกฎ พร้อมทำตามเงื่อนไขของร้านดีดีโมบายทั้งหมด” — ลูกค้าต้องกดส่งเอง
       </p>
     </section>
   );

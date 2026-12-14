@@ -3,7 +3,7 @@ import { useRef, useState, type MouseEvent } from "react";
 import { CircleCheck, Copy, MessageCircle } from "lucide-react";
 import toast from "react-hot-toast";
 import { copyText } from "@/lib/clipboard";
-import { PAYMENT_ACCOUNT, paymentAckLineUrl, paymentAckMessage } from "@/lib/paymentNotice";
+import { AGREEMENT_TEXT, paymentAckLineUrl, paymentAckMessage } from "@/lib/paymentNotice";
 
 /**
  * ขั้นยืนยัน: ชื่อผู้ทำสัญญา (ไม่บังคับ) + ติ๊กยอมรับ → ลิงก์เปิดแชท LINE OA พร้อมข้อความยืนยันในช่องพิมพ์
@@ -52,8 +52,8 @@ export default function PaymentAckForm() {
         <input ref={agreeRef} id="pn-agree" type="checkbox" checked={agreed}
                onChange={(e) => { setAgreed(e.target.checked); if (e.target.checked) setNeedAgree(false); }}
                className="mt-0.5 h-6 w-6 shrink-0 cursor-pointer rounded-md accent-blue-700" />
-        <span className="text-[15px] font-medium text-slate-900">
-          ฉันอ่านและเข้าใจแล้ว จะโอนค่างวดจาก<b>บัญชีชื่อเดียวกับผู้ทำสัญญา</b> เข้าบัญชี <b>{PAYMENT_ACCOUNT.bankShort} {PAYMENT_ACCOUNT.number}</b> เท่านั้น
+        <span className="text-base font-semibold leading-snug text-slate-900">
+          {AGREEMENT_TEXT}
         </span>
       </label>
 

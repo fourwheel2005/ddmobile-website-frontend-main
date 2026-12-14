@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
-  PAYMENT_ACCOUNT, PAYMENT_NOTICE_PATH, accountDigits, cleanContractName,
+  AGREEMENT_TEXT, PAYMENT_ACCOUNT, PAYMENT_NOTICE_PATH, accountDigits, cleanContractName,
   paymentAckLineUrl, paymentAckMessage, paymentNoticeShareMessage, paymentNoticeUrl,
 } from "./paymentNotice";
 import { EXCHANGE_LINE_ID, LINE_ID, PAYMENT_LINE_ID } from "./contact";
@@ -19,9 +19,13 @@ describe("บัญชีรับชำระค่างวด", () => {
 });
 
 describe("ข้อความยืนยันรับทราบใน LINE", () => {
+  it("บรรทัดแรก = ✅ ข้อความยินยอมของร้าน (ตรงกับช่องติ๊ก)", () => {
+    expect(AGREEMENT_TEXT).toBe("ยินยอมและยอมรับกฎ พร้อมทำตามเงื่อนไขของร้านดีดีโมบายทั้งหมด");
+    expect(paymentAckMessage().split("\n")[0]).toBe(`✅ ${AGREEMENT_TEXT}`);
+  });
   it("มีเงื่อนไข + บัญชีร้าน + ชื่อผู้ทำสัญญา และปิดท้ายด้วยขึ้นบรรทัด (กัน fbclid ต่อติดชื่อ)", () => {
     const m = paymentAckMessage("สมชาย ใจดี");
-    expect(m.startsWith("✅ รับทราบประกาศการชำระค่างวดแล้ว\n")).toBe(true);
+    expect(m).toContain("อ่านประกาศการชำระค่างวดและระเบียบของร้านครบแล้ว");
     expect(m).toContain("จะโอนจากบัญชีชื่อเดียวกับผู้ทำสัญญาเท่านั้น");
     expect(m).toContain("กสิกรไทย 236-8-29626-3 (บจก.บัดดี้ดี ดิเทล)");
     expect(m.endsWith("ชื่อผู้ทำสัญญา: สมชาย ใจดี\n")).toBe(true);
