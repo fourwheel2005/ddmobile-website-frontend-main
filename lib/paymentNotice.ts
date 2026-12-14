@@ -35,6 +35,7 @@ export function paymentAckMessage(contractName = ""): string {
     "• อ่านประกาศการชำระค่างวดและระเบียบของร้านครบแล้ว",
     "• จะโอนจากบัญชีชื่อเดียวกับผู้ทำสัญญาเท่านั้น",
     `• บัญชีร้าน: ${PAYMENT_ACCOUNT.bankShort} ${PAYMENT_ACCOUNT.number} (${PAYMENT_ACCOUNT.name})`,
+    "• แนบรูปบัตรประชาชนผู้ทำสัญญามาพร้อมข้อความนี้",
     "",
     `ชื่อผู้ทำสัญญา: ${name}`,
   ].join("\n") + "\n";
@@ -57,4 +58,24 @@ export function paymentNoticeShareMessage(url: string): string {
     "กรุณาอ่านรายละเอียดและกดยืนยันรับทราบที่ลิงก์นี้ครับ 👇",
     url,
   ].join("\n");
+}
+
+/** รูปบัตรประชาชน: รับเฉพาะไฟล์รูป ไม่เกิน 20 MB (รูปจากกล้องมือถือปกติ 2-8 MB) */
+export const ID_CARD_MAX_BYTES = 20 * 1024 * 1024;
+export function idCardFileError(file: { type: string; size: number }): string | null {
+  if (!file.type.startsWith("image/")) return "กรุณาเลือกไฟล์รูปภาพบัตรประชาชน";
+  if (file.size > ID_CARD_MAX_BYTES) return "รูปใหญ่เกินไป (เกิน 20 MB) กรุณาถ่ายใหม่หรือเลือกรูปอื่น";
+  return null;
+}
+
+/**
+ * ส่งรูปผ่านแผ่นแชร์ของมือถือได้ไหม (Web Share API แบบแนบไฟล์)
+ * LINE ไม่มีลิงก์ที่แนบรูปเข้าแชทได้ — ทางเดียวที่ "ส่งรูปเข้าไลน์" จากเว็บได้คือแผ่นแชร์ของระบบ (iOS Safari / Android Chrome)
+ */
+export function canShareFile(nav: Pick<Navigator, "canShare" | "share"> | undefined, file: File): boolean {
+  try {
+    return !!nav && typeof nav.share === "function" && typeof nav.canShare === "function" && nav.canShare({ files: [file] });
+  } catch {
+    return false;
+  }
 }

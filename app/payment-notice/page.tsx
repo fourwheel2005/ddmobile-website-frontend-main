@@ -43,7 +43,7 @@ const TOC = [
   { id: REMINDER_RULES.id, label: "ระบบแจ้งเตือน" },
   { id: WARRANTY_RULES.id, label: "รับประกัน 30 วัน" },
   { id: DEVICE_LIMIT_RULES.id, label: "ข้อจำกัดการใช้งาน" },
-  { id: UNLOCK_RULES.id, label: "ปลดล็อค / ผ่อนครบ" },
+  { id: UNLOCK_RULES.id, label: "ปลดล็อคเครื่อง" },
   { id: DAMAGE_RULES.id, label: "ชดเชยความเสียหาย" },
   { id: "pn-warning", label: "คำเตือน" },
   { id: "confirm", label: "ยืนยันรับทราบ" },

@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
-  AGREEMENT_TEXT, PAYMENT_ACCOUNT, PAYMENT_NOTICE_PATH, accountDigits, cleanContractName,
+  AGREEMENT_TEXT, ID_CARD_MAX_BYTES, PAYMENT_ACCOUNT, PAYMENT_NOTICE_PATH, accountDigits, canShareFile, cleanContractName, idCardFileError,
   paymentAckLineUrl, paymentAckMessage, paymentNoticeShareMessage, paymentNoticeUrl,
 } from "./paymentNotice";
 import { EXCHANGE_LINE_ID, LINE_ID, PAYMENT_LINE_ID } from "./contact";
@@ -65,5 +65,26 @@ describe("ลิงก์ + ข้อความที่แอดมินส�
     expect(lines[0]).toBe("📌 ประกาศสำคัญจากดีดีโมบาย");
     expect(lines).toContain("ชื่อผู้ทำสัญญา และชื่อบัญชีผู้โอน ต้องเป็นชื่อเดียวกันเท่านั้น");
     expect(lines.at(-1)).toBe(url);
+  });
+});
+
+describe("รูปบัตรประชาชน", () => {
+  it("ข้อความยืนยันบอกแอดมินว่าแนบรูปบัตรมาด้วย", () => {
+    expect(paymentAckMessage()).toContain("• แนบรูปบัตรประชาชนผู้ทำสัญญามาพร้อมข้อความนี้");
+  });
+  it("รับเฉพาะไฟล์รูป ไม่เกิน 20 MB", () => {
+    expect(idCardFileError({ type: "image/jpeg", size: 3_000_000 })).toBeNull();
+    expect(idCardFileError({ type: "image/heic", size: 5_000_000 })).toBeNull();
+    expect(idCardFileError({ type: "application/pdf", size: 1000 })).toMatch(/ไฟล์รูปภาพ/);
+    expect(idCardFileError({ type: "image/png", size: ID_CARD_MAX_BYTES + 1 })).toMatch(/20 MB/);
+  });
+  it("canShareFile: ใช้แผ่นแชร์ได้เฉพาะเมื่อมี share + canShare และรองรับไฟล์", () => {
+    const file = { name: "id.jpg" } as File;
+    const share = async () => {};
+    expect(canShareFile(undefined, file)).toBe(false);
+    expect(canShareFile({ share } as unknown as Navigator, file)).toBe(false);
+    expect(canShareFile({ share, canShare: () => false } as unknown as Navigator, file)).toBe(false);
+    expect(canShareFile({ share, canShare: () => true } as unknown as Navigator, file)).toBe(true);
+    expect(canShareFile({ share, canShare: () => { throw new Error("x"); } } as unknown as Navigator, file)).toBe(false);
   });
 });
