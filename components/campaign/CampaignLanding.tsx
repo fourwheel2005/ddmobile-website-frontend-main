@@ -15,6 +15,7 @@ import {
   countdownParts, hasOffer, mediaById, resolveLink, withDefaults,
   type CampaignButton, type CampaignContent, type CampaignMedia, type ImageItem, type ServiceIcon,
 } from "@/lib/campaign";
+import CompanyInfo from "@/components/CompanyInfo";
 
 interface Props {
   title: string;
@@ -433,6 +434,7 @@ function LandingFooter() {
     <footer className="border-t border-border-default bg-bg-subtle px-4 py-6 text-center text-xs text-text-muted">
       <p className="font-display text-sm font-bold text-text-heading">DD Mobile</p>
       <p className="mt-1">โทร <a href={`tel:${TEL.replace(/[^0-9]/g, "")}`} className="font-semibold text-text-body">{TEL}</a> · <Link href="/contact" className="underline-offset-2 hover:underline">หน้าร้าน &amp; การเดินทาง</Link></p>
+      <CompanyInfo className="mx-auto mt-3 max-w-md [&_b]:text-text-body" />
       <p className="mt-2 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 [&>*]:inline-flex [&>*]:min-h-11 [&>*]:items-center">
         <Link href="/privacy" className="underline-offset-2 hover:underline">นโยบายความเป็นส่วนตัว</Link>
         <button type="button" onClick={openPreferences} className="underline-offset-2 hover:underline">ตั้งค่าคุกกี้</button>

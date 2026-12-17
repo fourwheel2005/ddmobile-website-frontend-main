@@ -8,6 +8,7 @@ import { Toaster } from "react-hot-toast"; // ✅ 1. นำเข้า Toaster 
 import { CartProvider } from "@/context/CartContext";
 import { CookieConsentProvider } from "@/context/CookieConsentContext";
 import CookieConsent from "@/components/CookieConsent";
+import { organizationJsonLd } from "@/lib/company";
 import "./globals.css";
 
 /**
@@ -50,6 +51,8 @@ export default function RootLayout({
       </head>
       {/* พื้นหลัง/ฟอนต์หลักกำหนดใน globals.css (@layer base body) */}
       <body className="antialiased">
+        {/* ข้อมูลบริษัทแบบ structured data (Meta / Google อ่านจาก HTML ทุกหน้า) */}
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd()).replace(/</g, "\\u003c") }} />
         <CookieConsentProvider>
           <CartProvider>
             <MotionProvider>

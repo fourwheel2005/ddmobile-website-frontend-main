@@ -7,6 +7,7 @@ import {
   Megaphone, MessageCircle, Phone, Search, Send, ShieldCheck, Smartphone, TriangleAlert, User, type LucideIcon,
 } from "lucide-react";
 import CopyAccountButton from "@/components/payment-notice/CopyAccountButton";
+import CompanyInfo from "@/components/CompanyInfo";
 import PaymentAckForm from "@/components/payment-notice/PaymentAckForm";
 import { PAYMENT_LINE_ID, TEL, TEL_HREF } from "@/lib/contact";
 import { PAYMENT_ACCOUNT, PAYMENT_NOTICE_PATH } from "@/lib/paymentNotice";
@@ -281,7 +282,8 @@ export default function PaymentNoticePage() {
 
         <footer className="mt-[26px] text-center">
           <p className="font-display text-[17px] font-semibold text-blue-900">ดีดีโมบายขอบคุณครับ 🙇🏼‍♂️</p>
-          <small className="mt-1 block text-[13px] text-slate-600">ดีดีโมบาย สมุทรสงคราม · www.ddmobileshop.com</small>
+          <CompanyInfo className="mt-2 text-[13px] text-slate-600 [&_b]:text-slate-800" />
+          <small className="mt-1 block text-[13px] text-slate-600">www.ddmobileshop.com</small>
         </footer>
       </div>
     </div>

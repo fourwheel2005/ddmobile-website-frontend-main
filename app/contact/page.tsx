@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import {
-  CheckCircle2, MessageCircle, Phone,
+  Building2, CheckCircle2, MessageCircle, Phone,
   Target, Users, RefreshCw, Lightbulb, Heart, Clock, TrendingUp, Banknote
 } from "lucide-react";
 import { LINE_URL, FACEBOOK_URL, TEL, TEL_HREF } from "@/lib/contact";
 import { SERVICES } from "@/lib/services";
 import { loadStoreGallery } from "@/lib/storeGallery";
 import StoreSections from "@/components/store/StoreSections";
+import CompanyInfo from "@/components/CompanyInfo";
 
 export const metadata: Metadata = {
   title: "เกี่ยวกับเรา · หน้าร้าน ทีมงาน และการเดินทาง | DD Mobile",
@@ -92,6 +93,17 @@ export default async function ContactPage() {
 
       {/* การเดินทางมาร้าน */}
       <StoreSections gallery={gallery} sections={["DIRECTIONS"]} />
+
+      {/* ข้อมูลผู้ประกอบการ — Meta ใช้ยืนยันเพจธุรกิจ (lib/company.ts) */}
+      <section className="container-dd pt-12 md:pt-16" aria-labelledby="company-heading">
+        <div className="card-dd flex items-start gap-4">
+          <div className="hidden h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-yellow text-text-heading sm:flex"><Building2 size={24} aria-hidden /></div>
+          <div className="min-w-0">
+            <h2 id="company-heading" className="text-xl font-bold text-text-heading md:text-2xl">ข้อมูลบริษัท</h2>
+            <CompanyInfo className="mt-2 text-text-body" />
+          </div>
+        </div>
+      </section>
 
       {/* 4. CONTACT CTA */}
       <section className="container-dd py-12 md:py-16">

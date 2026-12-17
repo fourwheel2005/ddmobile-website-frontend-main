@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { Facebook, Instagram, MessageCircle, Phone } from "lucide-react";
 import { LINE_URL, TEL, TEL_HREF, FACEBOOK_URL, TIKTOK_URL, INSTAGRAM_URL } from "@/lib/contact";
 import { useCookieConsent } from "@/context/CookieConsentContext";
+import CompanyInfo from "@/components/CompanyInfo";
 
 function TikTokIcon({ className }: { className?: string }) {
   return (
@@ -73,7 +74,11 @@ export default function Footer() {
           </div>
         </div>
       </div>
-      <div className="container-dd mt-10 flex flex-col items-center justify-center gap-2 border-t border-border-default pt-6 text-center text-xs text-text-muted sm:flex-row sm:gap-3">
+      {/* ข้อมูลผู้ประกอบการ — Meta ใช้ยืนยันเพจธุรกิจ (lib/company.ts) */}
+      <div className="container-dd mt-10 border-t border-border-default pt-6">
+        <CompanyInfo className="text-center text-xs text-text-muted sm:text-sm [&_b]:text-text-body" />
+      </div>
+      <div className="container-dd mt-6 flex flex-col items-center justify-center gap-2 border-t border-border-default pt-6 text-center text-xs text-text-muted sm:flex-row sm:gap-3">
         <span>© {new Date().getFullYear()} DDMOBILE. All rights reserved.</span>
         <span className="hidden sm:inline" aria-hidden="true">·</span>
         <Link href="/privacy" className="underline-offset-2 transition-colors hover:text-text-heading hover:underline">
