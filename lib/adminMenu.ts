@@ -3,6 +3,7 @@
  * slug ต้องตรงกับ backend `LineAdminChannel.adminUrl(...)`
  */
 export const ADMIN_MENU_SLUGS: Record<string, string> = {
+  links: "รวมลิงก์ร้าน",
   orders: "คำสั่งซื้อ (เว็บ)",
   installments: "คำขอผ่อนสินค้า",
   "trade-in": "คำขอขาย/บอลลูน",

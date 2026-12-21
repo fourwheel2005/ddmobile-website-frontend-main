@@ -8,13 +8,7 @@ import { LINE_URL, TEL, TEL_HREF, FACEBOOK_URL, TIKTOK_URL, INSTAGRAM_URL } from
 import { useCookieConsent } from "@/context/CookieConsentContext";
 import CompanyInfo from "@/components/CompanyInfo";
 
-function TikTokIcon({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
-      <path d="M16.5 3a5.6 5.6 0 0 0 4.5 4.9v3a8.6 8.6 0 0 1-4.5-1.3v6.1a6.3 6.3 0 1 1-6.3-6.3c.3 0 .6 0 .9.1v3.1a3.3 3.3 0 1 0 2.3 3.1V3h3.1Z" />
-    </svg>
-  );
-}
+import TikTokIcon from "./TikTokIcon";
 
 /** Footer กลาง — โชว์ทุกหน้า (ยกเว้นหลังบ้าน /admin ที่เป็น app shell เต็มจอ) */
 export default function Footer() {

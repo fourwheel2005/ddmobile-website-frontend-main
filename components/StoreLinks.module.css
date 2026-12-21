@@ -1,0 +1,50 @@
+.page {
+  min-height: 100svh;
+  background: radial-gradient(ellipse 540px 340px at 50% 0, #ffe588, transparent),
+    linear-gradient(#fff8e5, #f6f5f2 65%);
+  color: #1d1c19;
+}
+.page :focus-visible { outline: 3px solid #1767cd; outline-offset: 3px }
+.card, .feature {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-radius: 20px;
+  box-shadow: 0 4px 14px #382d110b, 0 1px 3px #382d1108;
+  transition: transform .22s ease, box-shadow .22s ease;
+}
+.card {
+  min-height: 64px;
+  padding: 12px 20px;
+  background: white;
+  font-weight: 600;
+}
+.feature {
+  position: relative;
+  overflow: hidden;
+  padding: 22px;
+  text-align: left;
+  background: radial-gradient(circle at 90% 80%, #60412d, transparent 50%), #191919;
+  color: white;
+}
+.feature img {
+  position: absolute;
+  width: 46%;
+  height: 140%;
+  object-fit: contain;
+  right: 0;
+  top: 10%;
+  transform: rotate(14deg);
+  transition: transform .5s ease;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .item { animation: appear .45s cubic-bezier(.2,.75,.35,1) backwards }
+  @media (hover: hover) {
+    .item a:hover { transform: translateY(-3px); box-shadow: 0 8px 24px #382d111a }
+    .feature:hover img { transform: translateY(-5%) rotate(9deg) }
+  }
+  .item a:active { transform: scale(.98) }
+}
+@keyframes appear {
+  from { opacity: 0; transform: translateY(12px) }
+}

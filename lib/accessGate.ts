@@ -19,7 +19,7 @@ export const SESSION_COOKIE = "dd_session";
 export type SessionState = "c" | "i";
 
 // ลืมรหัสผ่าน/ตั้งรหัสใหม่ต้องเปิดสาธารณะ — คนที่ใช้หน้านี้คือคนที่เข้าสู่ระบบไม่ได้
-export const PUBLIC_PATHS = new Set(["/", "/login", "/forgot-password", "/reset-password", "/privacy", "/contact", "/sell", "/trade-in", "/services", "/installments", "/reviews", "/payment-notice"]);
+export const PUBLIC_PATHS = new Set(["/", "/login", "/forgot-password", "/reset-password", "/privacy", "/contact", "/sell", "/trade-in", "/services", "/installments", "/reviews", "/payment-notice", "/links"]);
 export const PUBLIC_PREFIXES = ["/r/", "/d/", "/review/", "/p/"];
 export const COMPLETE_PROFILE_PATH = "/profile";
 
