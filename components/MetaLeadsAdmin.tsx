@@ -5,7 +5,7 @@ import { Check, Copy, ExternalLink, Facebook, Phone, RefreshCw } from "lucide-re
 import toast from "react-hot-toast";
 import api from "@/lib/api";
 import { copyText } from "@/lib/clipboard";
-import { META_URL, type LeadPage } from "@/lib/metaLeads";
+import { META_URL, stages, type LeadPage } from "@/lib/metaLeads";
 
 const endpoint = "/admin/meta-leads";
 const time = new Intl.DateTimeFormat("th-TH", {
@@ -54,7 +54,7 @@ export default function MetaLeadsAdmin() {
     <div className="mx-auto max-w-4xl space-y-5">
       <section className="rounded-3xl border border-yellow/40 bg-gradient-to-br from-yellow-muted to-white p-5 sm:p-7">
         <h2 className="flex items-center gap-2 text-xl"><Facebook className="text-blue-600" /> ลิงก์โฆษณา Meta</h2>
-        <p className="mt-2 text-sm text-text-body">เลือกปลายทางเป็นเว็บไซต์ใน Ads Manager แล้ววางลิงก์นี้ ลูกค้าฝากชื่อและเบอร์มือถือเพื่อให้โทรกลับได้ทันที</p>
+        <p className="mt-2 text-sm text-text-body">เลือกปลายทางเป็นเว็บไซต์ใน Ads Manager แล้ววางลิงก์นี้ ลูกค้าส่งข้อมูลเครื่องแล้วคัดกรองต่อใน LINE ไอโฟนแลกเงิน</p>
         <div className="mt-5 flex flex-wrap gap-2">
           <input aria-label="URL สำหรับโฆษณา" readOnly value={META_URL} onFocus={e => e.target.select()} className="min-w-0 basis-full rounded-xl border border-stone-200 bg-white p-3 text-sm sm:flex-1" />
           <button className="inline-flex items-center gap-2 rounded-xl bg-yellow px-4 py-3 font-bold hover:bg-yellow-hover" onClick={async () => {
@@ -66,20 +66,24 @@ export default function MetaLeadsAdmin() {
       </section>
       <section className="rounded-3xl border border-border-default bg-white p-5 sm:p-7">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="text-xl">คำขอให้โทรกลับ</h2>
+          <h2 className="text-xl">คำขอจากเว็บไซต์</h2>
           <button disabled={busy} className="inline-flex items-center gap-2 py-3 text-sm" onClick={() => load([])}><RefreshCw size={16} /> โหลดล่าสุด</button>
         </div>
         <p className="mb-4 text-sm text-text-muted">เรียงจากล่าสุด · เบอร์ที่ลูกค้ากรอกยังไม่ผ่านการยืนยัน</p>
         {failed ? <p role="alert" className="rounded-xl bg-red-50 p-4 text-red-800">โหลดรายชื่อไม่ได้ กรุณาลองโหลดล่าสุดอีกครั้ง</p>
           : !page ? <p role="status">กำลังโหลด…</p>
-          : !page.items.length ? <p className="py-8 text-center text-text-muted">ยังไม่มีคำขอให้โทรกลับ</p>
+          : !page.items.length ? <p className="py-8 text-center text-text-muted">ยังไม่มีคำขอจากเว็บไซต์</p>
           : <ul className="divide-y divide-stone-100">
             {page.items.map(item => (
               <li key={item.id} className="flex flex-wrap items-center gap-x-6 gap-y-2 py-4">
                 <div className="min-w-0 flex-1 basis-40">
                   <p className="font-bold wrap-anywhere">{item.name}</p>
+                  {item.reference && <p className="text-sm">DD-{item.reference} · iPhone {item.model} {item.capacity}</p>}
                   <p className="text-xs text-text-muted">{time.format(new Date(item.createdAt))}</p>
                 </div>
+                <span className="rounded-full bg-yellow-muted px-3 py-1 text-xs font-semibold">
+                  {item.screeningStatus ? stages[item.screeningStatus] ?? "รออัปเดต" : "ขอให้โทรกลับ"}
+                </span>
                 <a href={"tel:" + item.phone} className="inline-flex items-center gap-2 py-2 font-semibold tabular-nums text-blue-700"><Phone size={16} /> {item.phone}</a>
                 {item.contactedAt
                   ? <span className="inline-flex w-40 items-center justify-center gap-1 rounded-xl bg-green-50 py-3 text-sm text-green-800"><Check size={16} /> ติดต่อแล้ว</span>
