@@ -1,0 +1,20 @@
+.viewer {
+  margin: auto; border: 0; padding: 0; width: 100%; height: 100dvh; max-width: none; max-height: none;
+  background: transparent; color: white; font-family: var(--font-display); overscroll-behavior: contain;
+}
+.viewer[open] { display: grid; grid-template-rows: auto minmax(0,1fr) auto; place-items: center }
+.viewer::backdrop { background: #101012f0 }
+.viewer header, .viewer div { display: flex; align-items: center; gap: 18px; padding: 10px 16px }
+.viewer header { width: 100%; justify-content: space-between; padding-top: max(10px,env(safe-area-inset-top)); font-variant-numeric: tabular-nums }
+.viewer button { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: #ffffff28; color: white }
+.viewer button:hover, .viewer button:focus-visible { background: #ffd400; color: #191919 }
+.viewer figure { max-width: 94vw; display: flex; flex-direction: column; align-items: center; max-height: 100%; min-height: 0; gap: 10px }
+.viewer img { width: auto; height: auto; min-height: 0; max-height: 100%; object-fit: contain; border-radius: 10px }
+.viewer figcaption { text-align: center; overflow-wrap: anywhere; max-height: 22dvh; overflow: auto; padding-inline: 8px }
+.viewer figcaption p { color: #ddd; font-size: 14px }
+.viewer div { padding-bottom: max(10px, env(safe-area-inset-bottom)) }
+@media(min-width:768px), (max-height:480px) {
+  .viewer figure { max-width: calc(100vw - 150px); padding-bottom: 24px }
+  .viewer div { position: absolute; inset: 50% 0 auto; transform: translateY(-50%); justify-content: space-between; pointer-events: none }
+  .viewer div button { pointer-events: auto }
+}

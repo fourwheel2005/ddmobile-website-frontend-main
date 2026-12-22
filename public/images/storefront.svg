@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 340" role="img" aria-label="ภาพประกอบหน้าร้านดีดีโมบาย">
+ <defs>
+  <pattern id="glass" width="110" height="180" patternUnits="userSpaceOnUse" patternTransform="rotate(27)">
+   <rect width="110" height="180" fill="#e7e9ed"/><path d="M15 0V180M45 0V180" stroke="white" stroke-width="14"/>
+  </pattern>
+  <g id="mobile"><rect width="13" height="23" rx="3" fill="#ffd400"/><path d="M5 3h3"/></g>
+ </defs>
+ <path fill="#ffd400" d="M146 340L299 0h301v340Z"/>
+ <g stroke="#1a1a1a" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round" fill="white">
+  <path d="M40 301h520M59 314h42m22 0h32m305 0h65"/>
+  <path d="M112 300V65h368l23 20v215Z" fill="#cacaca"/>
+  <path d="M110 299V62h372v237Z"/>
+  <path d="M99 114V47h393v67Z" fill="#1a1a1a"/>
+  <text x="295" y="91" text-anchor="middle" fill="white" stroke="none" font-family="Anuphan,sans-serif" font-weight="700" font-size="38">DD<tspan fill="#ffd400">MOBILE</tspan></text>
+  <path fill="url(#glass)" d="M131 174h197v97H131zm220 0h107v121H351Z"/>
+  <path d="M405 176v116m-9-64v29m18-29v29"/>
+  <path d="M131 245h197v26H131z"/>
+  <use href="#mobile" x="155" y="220"/><use href="#mobile" x="192" y="220"/>
+  <use href="#mobile" x="230" y="220"/><use href="#mobile" x="266" y="220"/>
+  <path d="M300 176v94M195 176v94"/>
+  <path d="M96 114h398l19 36v10q-22 36-44 0-22 36-44 0-22 36-44 0-22 36-44 0-22 36-44 0-22 36-44 0-22 36-44 0-22 36-44 0-22 36-44 0-22 36-44 0v-10Z" fill="#ffd400"/>
+  <path d="M117 160v-10l14-36h40l-10 36v10q-22 36-44 0Zm88 0v-10l7-36h41l-4 36v10q-22 36-44 0Zm88 0v-46h40l4 36v10q-22 36-44 0Zm88 0v-10l-6-36h40l10 36v10q-22 36-44 0Zm88 0v-10l-14-36h39l19 36v10q-22 36-44 0Z"/>
+  <path d="M73 150h440M341 298h130"/>
+  <path d="M83 268q-41-9-19-35-3-42 25-45 25 6 23 40 26 31-10 40Z" fill="#ffd400"/>
+  <path d="M89 217v59m-14-38 14 11 12-17M40 92l22 9M58 61l18 22M80 45l9 20" fill="none"/>
+  <path d="M65 265h48l-6 35H71Z"/>
+  <path d="M445 300l15-74h55l16 74Z" fill="#1a1a1a"/>
+  <path d="M445 300l15-74h55l-13 74Z" fill="#fff"/>
+  <path d="M464 265h29l-8-8m8 8-10 9" fill="none"/>
+ </g>
+</svg>

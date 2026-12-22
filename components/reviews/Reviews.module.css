@@ -1,0 +1,99 @@
+.page { background: white; font-family: var(--font-display); color: #191919; overflow-wrap: anywhere }
+.crumb, .heading, .links, .heading a, .controls, .controls button, .head, .content h2, .description a, .empty, .bottom, .bottom a { display: flex; align-items: center; gap: 10px }
+.crumb { padding-inline: max(3%,(100% - 1280px)/2); background: #f5f6f7; min-height: 64px; font-size: 14px; font-weight: 600 }
+.crumb a, .description, .heading p { color: #525965 }
+.content { margin: auto; width: min(94%,1280px); padding: 48px 0 64px }
+.heading, .head, .bottom { justify-content: space-between; flex-wrap: wrap; gap: 16px }
+.heading > div { border-left: 7px solid #ffd400; padding-left: 18px }
+.heading h1 { font-size: clamp(32px,3.45vw,50px); line-height: 1.3; font-weight: 800; letter-spacing: -.035em }
+.heading p { margin-top: 8px }
+.heading a, .bottom a { min-height: 50px; border-radius: 11px; background: #191919; color: white; font-weight: 700; padding: 10px 24px }
+.heading a:hover { background: #383838 }
+.links { margin-top: 20px; flex-wrap: wrap; gap: 8px }
+.links a, .controls button { background: #f5f6f7; border: 1px solid #e2e4e7; padding: 9px 14px; border-radius: 10px; font-weight: 650; font-size: 14px; min-height: 42px }
+.links a:hover, .controls button:enabled:hover, .content:has(:target) .links a:focus { background: #fff5bc; border-color: #d9b600 }
+.content:has([id=photos]:target) .links a[href="#photos"],
+.content:has([id=facebook]:target) .links a[href="#facebook"],
+.content:has([id=verified]:target) .links a[href="#verified"] { background: #ffd400; border-color: #ffd400 }
+.content > section { margin-top: 36px; min-width: 0 }
+.content h2 { font-size: clamp(22px,2vw,28px); font-weight: 780; letter-spacing: -.025em; line-height: 1.4 }
+.description { margin-top: 4px; font-size: 14px }
+.description a, .empty a { display: inline-flex; color: #191919; font-weight: 650; align-items: center; gap: 6px; margin-left: 8px }
+.description a:hover, .empty a:hover, .crumb a:hover { text-decoration: underline }
+.controls { gap: 8px; font-size: 14px; font-variant-numeric: tabular-nums; font-weight: 600 }
+.controls button { border-radius: 50%; background: white; padding: 0; width: 42px; justify-content: center }
+.controls button:first-child { width: auto; border-radius: 10px; gap: 8px; padding-inline: 14px; margin-right: 8px }
+.controls button:disabled { opacity: .42; cursor: default }
+.controls span { min-width: 48px; text-align: center }
+.photos, .social { --gap: 16px; --cols: 3; margin-top: 16px; gap: var(--gap) }
+.photos { --cols: 6; --gap: 12px }
+.photos[data-expanded=false], .social[data-expanded=false] {
+  display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% + var(--gap)) / var(--cols) - var(--gap));
+  overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none;
+}
+.photos li, .social li { min-width: 0; scroll-snap-align: start; break-inside: avoid }
+.photos li button { box-shadow: none; border-radius: 12px }
+.photos[data-expanded=false] li button { aspect-ratio: 1 !important; background: #f5f6f7 }
+.photos[data-expanded=false] img { background: #f5f6f7 }
+.social figure { border: 0; background: #f5f6f7; padding: 22px; box-shadow: none; border-radius: 14px }
+.social[data-expanded=false] figure { height: 100% }
+.social figcaption { order: -1; border-top: 0; padding-top: 0; margin: 0 }
+.social figure > div:first-child { justify-content: flex-start }
+.social blockquote { font-size: 16px }
+.photos[data-expanded=true], .social[data-expanded=true] { columns: var(--cols); column-gap: var(--gap) }
+.photos[data-expanded=true] { --cols: 4 }
+.photos[data-expanded=true] li, .social[data-expanded=true] li { margin-bottom: var(--gap) }
+.empty { flex-wrap: wrap; margin-top: 14px; background: #f5f6f7; padding: 20px; border-radius: 12px; font-size: 15px }
+.content > section[id=verified] > p { margin-bottom: 18px }
+.content > section[id=verified] article { min-width: 0 }
+.content > section[id=verified] button { min-height: 38px }
+.content > section[id=verified] select { max-width: 100%; width: auto; min-height: 42px; font-size: 15px }
+.bottom { justify-content: center; margin-top: 32px }
+.bottom a { background: #ffd400; color: #191919 }
+.bottom a:last-child { background: white; border: 1px solid #d9dce1 }
+.bottom a:hover { text-decoration: underline }
+.page :is(button,a,select):focus-visible { outline: 3px solid #977600; outline-offset: 2px }
+.page li button:focus-visible { outline-offset: -3px }
+@media(prefers-reduced-motion:no-preference) {
+  .photos, .social { scroll-behavior: smooth }
+}
+@media(prefers-reduced-motion:reduce) {
+  .page * { transition: none !important }
+  .photos img { transform: none !important }
+}
+@media(max-width:1023px) {
+  .social { --cols: 2 }
+  .photos { --cols: 4 }
+  .photos[data-expanded=true] { --cols: 3 }
+}
+@media(max-width:767px) {
+  .crumb { padding-inline: 16px; min-height: 48px; font-size: 13px }
+  .content { width: calc(100% - 32px); padding-block: 28px 38px }
+  .heading > div { padding: 0; border: 0 }
+  .heading h1 { font-size: clamp(24px,7vw,32px) }
+  .heading p { font-size: 14px; margin-top: 6px }
+  .heading a, .bottom a { font-size: 14px; padding: 9px 16px; min-height: 44px }
+  .links { gap: 6px; margin-top: 14px }
+  .links a { padding: 10px 9px; font-size: 13px }
+  .content > section { margin-top: 28px }
+  .content h2 { font-size: 20px; gap: 7px }
+  .content h2 svg { width: 20px }
+  .description { font-size: 13px }
+  .description a { margin: 0 }
+  .head { gap: 10px }
+  .controls { width: 100%; font-size: 13px; gap: 5px }
+  .controls button:first-child { margin-right: auto; padding-inline: 10px; font-size: 13px }
+  .controls span { min-width: 40px }
+  .photos, .social { margin-top: 10px; --gap: 9px }
+  .photos { --cols: 3 }
+  .photos[data-expanded=false] { grid-template-rows: repeat(2,auto) }
+  .photos[data-expanded=true] { --cols: 2 }
+  .photos li button { border-radius: 9px }
+  .social figure { padding: 16px }
+  .empty { padding: 14px }
+  .empty a { margin: 0 }
+  .bottom { gap: 8px }
+  .bottom a { padding-inline: 12px }
+  .content > section[id=verified] select { width: 100%; font-size: 16px }
+}
+@media(max-width:639px) { .social { --cols: 1 } }

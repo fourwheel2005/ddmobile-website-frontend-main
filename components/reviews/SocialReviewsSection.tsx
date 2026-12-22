@@ -3,7 +3,8 @@ import type { CSSProperties } from "react";
 import Link from "next/link";
 import { ArrowRight, ExternalLink, Facebook } from "lucide-react";
 import Reveal from "@/components/Reveal";
-import SocialReviewCard, { useImageLightbox, useReducedMotion, useSocialReviews } from "@/components/reviews/SocialReviewCard";
+import { useReviewViewer } from "./useReviewViewer";
+import SocialReviewCard, { useReducedMotion, useSocialReviews } from "@/components/reviews/SocialReviewCard";
 import { ReviewPhotoStrip, useReviewPhotos } from "@/components/reviews/ReviewPhotos";
 import { HOME_REVIEW_COUNT, sectionSourceUrl, type SocialReview } from "@/lib/socialReviews";
 
@@ -18,7 +19,7 @@ export default function SocialReviewsSection() {
   const { data } = useSocialReviews();
   const photos = useReviewPhotos();
   const reduce = useReducedMotion();
-  const { open, lightbox } = useImageLightbox();
+  const { open, lightbox } = useReviewViewer(photos);
   const count = data?.count ?? 0;
   const photoCount = photos?.length ?? 0;
   if (count === 0 && photoCount === 0) return null;
@@ -82,7 +83,7 @@ export default function SocialReviewsSection() {
                 {/* ชุดที่ 2 = สำเนาให้วนต่อเนื่อง — aria-hidden + ปุ่มโฟกัสไม่ได้ (ไม่ถูกอ่าน/โฟกัสซ้ำ) แต่ยังแตะรูปได้ */}
                 {[0, 1].map((copy) => row.map((rv) => (
                   <li key={`${copy}-${rv.id}`} aria-hidden={copy === 1 || undefined} className={`${CARD_W} shrink-0 pr-4`}>
-                    <SocialReviewCard review={rv} clamp onImage={open} className="h-full" copy={copy === 1} />
+                    <SocialReviewCard review={rv} clamp onImage={url => open(url, null, rv.images)} className="h-full" copy={copy === 1} />
                   </li>
                 )))}
               </ul>
@@ -112,12 +113,12 @@ export default function SocialReviewsSection() {
 }
 
 /** แถวเดียวปัดเอง (scroll-snap) — ตั้งลดการเคลื่อนไหว หรือรีวิวยังน้อยจนวนแล้วซ้ำเห็นชัด */
-function SwipeRow({ reviews, onImage }: { reviews: SocialReview[]; onImage: (url: string) => void }) {
+function SwipeRow({ reviews, onImage }: { reviews: SocialReview[]; onImage: ReturnType<typeof useReviewViewer>["open"] }) {
   return (
     <ul className="container-dd flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2 [scrollbar-width:none]">
       {reviews.map((r) => (
         <li key={r.id} className={`${CARD_W} shrink-0 snap-start`}>
-          <SocialReviewCard review={r} clamp onImage={onImage} className="h-full" />
+          <SocialReviewCard review={r} clamp onImage={url => onImage(url, null, r.images)} className="h-full" />
         </li>
       ))}
     </ul>

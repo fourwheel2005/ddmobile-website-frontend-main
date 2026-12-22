@@ -2,6 +2,7 @@
 /* eslint-disable @next/next/no-img-element -- รูปรีวิวจาก backend (ย่อเป็น JPEG แล้ว) */
 import { useEffect, useState, type CSSProperties } from "react";
 import { Camera, Expand } from "lucide-react";
+import ReviewRail from "./ReviewRail";
 import api from "@/lib/api";
 import { chatReviews, MARQUEE_MIN_PHOTOS, loopDuration, loopSet, tileAspect, type ReviewPhoto, type ReviewPhotoList } from "@/lib/reviewPhotos";
 
@@ -23,7 +24,7 @@ type Open = (src: string, caption?: string | null) => void;
 /** กรอบรูปหนึ่งใบ: สูงคงที่ กว้างตามสัดส่วนรูป · คำบรรยายทับขอบล่าง · แตะเพื่อดูเต็มจอ */
 function Tile({ photo, onOpen, className = "", copy = false, gallery = false }: { photo: ReviewPhoto; onOpen: Open; className?: string; copy?: boolean; gallery?: boolean }) {
   return (
-    <button type="button" onClick={() => onOpen(photo.url, photo.caption)} tabIndex={copy ? -1 : undefined}
+    <button type="button" aria-haspopup="dialog" onClick={event => { event.currentTarget.focus({ preventScroll: true }); onOpen(photo.url, photo.caption); }} tabIndex={copy ? -1 : undefined}
             aria-label={photo.caption ? `ดูรูปเต็ม: ${photo.caption}` : "ดูรูปรีวิวจากลูกค้าขนาดเต็ม"}
             style={{ aspectRatio: gallery && photo.thumbnail ? photo.width / photo.height : tileAspect(photo.width, photo.height) }}
             className={`group relative block overflow-hidden rounded-2xl border border-border-default bg-bg-subtle shadow-[0_1px_2px_rgba(16,24,40,0.06)] ${className}`}>
@@ -81,22 +82,20 @@ export function ReviewPhotoStrip({ photos, reduceMotion, onOpen }: { photos: Rev
   );
 }
 
-/** หน้า /reviews: แกลเลอรีรูปรีวิวทั้งหมด (ก่ออิฐ 2/3/4 คอลัมน์) · ไม่มีรูป = ไม่แสดง */
+/** หน้า /reviews: เลื่อนดูรูปรีวิวเป็นชุดหรือขยายดูทั้งหมด · ไม่มีรูป = ไม่แสดง */
 export function ReviewPhotoGallery({ photos, onOpen }: { photos: ReviewPhoto[]; onOpen: Open }) {
   if (photos.length === 0) return null;
   return (
-    <section id="photos" aria-labelledby="review-photos-title" className="scroll-mt-24">
-      <h2 id="review-photos-title" className="mb-1 flex items-center gap-2 text-xl font-bold text-text-heading md:text-2xl">
-        <Camera size={22} className="text-yellow-hover" aria-hidden /> ภาพจากลูกค้าจริง
-      </h2>
-      <p className="mb-5 text-sm text-text-muted">{photos.length.toLocaleString()} ภาพจากลูกค้าของร้าน · แตะเพื่อดูเต็มจอ</p>
-      <ul className="columns-2 gap-3 sm:columns-3 lg:columns-4">
+    <section id="photos" aria-labelledby="review-photos-title">
+      <ReviewRail photos
+        title={<h2 id="review-photos-title"><Camera size={23} aria-hidden /> ภาพจากลูกค้าจริง</h2>}
+        description={`${photos.length.toLocaleString("th-TH")} ภาพ · แตะเพื่อดูเต็มจอ`}>
         {photos.map((p) => (
-          <li key={p.id} className="mb-3 break-inside-avoid">
+          <li key={p.id}>
             <Tile photo={p} onOpen={onOpen} className="w-full" gallery />
           </li>
         ))}
-      </ul>
+      </ReviewRail>
     </section>
   );
 }

@@ -1,9 +1,9 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- รูปจาก backend (ย่อเป็น JPEG ≤1600px แล้ว) ไม่ผ่าน image optimizer */
-import { useCallback, useEffect, useState } from "react";
-import { ChevronLeft, ChevronRight, Clock, Images, MapPin, Navigation, ParkingCircle, Phone, Wrench, X } from "lucide-react";
+import { useState } from "react";
+import { Clock, Images, MapPin, Navigation, ParkingCircle, Phone, Wrench } from "lucide-react";
 import { TEL, TEL_HREF } from "@/lib/contact";
-import { useEscapeKey } from "@/lib/useEscapeKey";
+import ImageViewer from "./ImageViewer";
 import { CATEGORY_META, bentoLayout, hasProfile, type PhotoCategory, type StoreGallery, type StorePhoto } from "@/lib/storeGallery";
 
 type Section = PhotoCategory;
@@ -28,7 +28,8 @@ export default function StoreSections({ gallery, sections }: { gallery: StoreGal
         }
         return list.length > 0 ? <People key={s} category={s} photos={list} onOpen={open} /> : null;
       })}
-      {box && <Lightbox box={box} onChange={setBox} />}
+      {box && <ImageViewer label="ดูรูปขนาดเต็ม" start={box.index} close={() => setBox(null)}
+        images={box.list.map(p => ({ url: p.url, caption: p.title, subtitle: p.subtitle }))} />}
     </>
   );
 }
@@ -46,7 +47,7 @@ function SectionHead({ label, title, desc }: { label: string; title: string; des
 /** รูปเต็มกรอบ + คำบรรยายทับล่าง */
 function Tile({ p, className, onClick, more }: { p: StorePhoto; className: string; onClick: () => void; more?: number }) {
   return (
-    <button type="button" onClick={onClick} aria-label={p.title ? `ดูรูป ${p.title}` : "ดูรูปขนาดเต็ม"}
+    <button type="button" onClick={event => { event.currentTarget.focus({ preventScroll: true }); onClick(); }} aria-label={p.title ? `ดูรูป ${p.title}` : "ดูรูปขนาดเต็ม"}
             className={`group relative overflow-hidden rounded-2xl bg-bg-subtle ${className}`}>
       <img src={p.url} alt={p.title ?? "รูปหน้าร้าน DD Mobile"} width={p.width} height={p.height} loading="lazy" decoding="async"
            className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]" />
@@ -93,7 +94,7 @@ function People({ category, photos, onOpen }: { category: "TEAM" | "TECHNICIAN";
         <ul className="flex flex-wrap justify-center gap-4 md:gap-6">
           {photos.map((p, i) => (
             <li key={p.id} className="w-[calc(50%-8px)] sm:w-[calc(33.333%-11px)] lg:w-[calc(25%-18px)]">
-              <button type="button" onClick={() => onOpen(photos, i)} className="group block w-full text-center" aria-label={p.title ? `ดูรูป ${p.title}` : "ดูรูปขนาดเต็ม"}>
+              <button type="button" onClick={event => { event.currentTarget.focus({ preventScroll: true }); onOpen(photos, i); }} className="group block w-full text-center" aria-label={p.title ? `ดูรูป ${p.title}` : "ดูรูปขนาดเต็ม"}>
                 <span className="relative block aspect-[4/5] overflow-hidden rounded-2xl border border-border-default bg-white">
                   <img src={p.url} alt={p.title ?? (tech ? "ช่างเทคนิค DD Mobile" : "ทีมงาน DD Mobile")} width={p.width} height={p.height}
                        loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]" />
@@ -118,7 +119,7 @@ function Directions({ photos, profile, onOpen }: {
   photos: StorePhoto[]; profile: StoreGallery["profile"]; onOpen: (l: StorePhoto[], i: number) => void;
 }) {
   const facts = [
-    profile.address && { icon: MapPin, label: "ที่อยู่ร้าน", value: profile.address, note: profile.landmark },
+    (profile.address || profile.landmark) && { icon: MapPin, label: profile.address ? "ที่อยู่ร้าน" : "จุดสังเกต", value: profile.address || profile.landmark, note: profile.address ? profile.landmark : null },
     profile.hours && { icon: Clock, label: "เวลาเปิดร้าน", value: profile.hours },
     profile.parking && { icon: ParkingCircle, label: "ที่จอดรถ", value: profile.parking },
   ].filter(Boolean) as { icon: typeof MapPin; label: string; value: string; note?: string | null }[];
@@ -143,7 +144,7 @@ function Directions({ photos, profile, onOpen }: {
         )}
 
         {(profile.mapsUrl || facts.length > 0) && (
-          <div className={`mx-auto mt-5 grid gap-3 ${profile.mapsUrl ? "max-w-md grid-cols-2" : "max-w-[220px] grid-cols-1"}`}>
+          <div className={`mx-auto mt-5 grid gap-3 ${profile.mapsUrl ? "max-w-md grid-cols-1 sm:grid-cols-2" : "max-w-[220px] grid-cols-1"}`}>
             {profile.mapsUrl && (
               <a href={profile.mapsUrl} target="_blank" rel="noopener noreferrer" className="btn-primary h-12 justify-center">
                 <Navigation size={18} /> นำทาง Google Maps
@@ -158,7 +159,7 @@ function Directions({ photos, profile, onOpen }: {
             {photos.map((p, i) => (
               <li key={p.id} className={single ? "w-full max-w-3xl" : "w-full sm:w-[calc(50%-10px)] lg:w-[calc(33.333%-16px)]"}>
                 <article className="h-full overflow-hidden rounded-2xl border border-border-default bg-white">
-                  <button type="button" onClick={() => onOpen(photos, i)} className={`group relative block w-full overflow-hidden bg-bg-subtle ${single ? "aspect-[16/10]" : "aspect-[4/3]"}`}
+                  <button type="button" onClick={event => { event.currentTarget.focus({ preventScroll: true }); onOpen(photos, i); }} className={`group relative block w-full overflow-hidden bg-bg-subtle ${single ? "aspect-[16/10]" : "aspect-[4/3]"}`}
                           aria-label={`ดูรูปขั้นที่ ${i + 1} ขนาดเต็ม`}>
                     <img src={p.url} alt={p.title ?? `เส้นทางมาร้าน ขั้นที่ ${i + 1}`} width={p.width} height={p.height} loading="lazy" decoding="async"
                          className={`absolute inset-0 h-full w-full transition-transform duration-500 group-hover:scale-[1.03] ${single ? "object-contain" : "object-cover"}`} />
@@ -182,45 +183,5 @@ function Directions({ photos, profile, onOpen }: {
         <p className="mt-6 text-center text-xs text-text-muted">หาไม่เจอ โทร <a href={TEL_HREF} className="font-semibold text-text-heading underline">{TEL}</a> ทีมงานช่วยบอกทางได้เลย</p>
       </div>
     </section>
-  );
-}
-
-/** ดูรูปเต็มจอ: ← → / ปัดด้วยปุ่ม · Esc ปิด · บอกลำดับรูป */
-function Lightbox({ box, onChange }: { box: NonNullable<Box>; onChange: (b: Box) => void }) {
-  const { list, index } = box;
-  const p = list[index];
-  const go = useCallback((d: number) => onChange({ list, index: (index + d + list.length) % list.length }), [list, index, onChange]);
-  const close = useCallback(() => onChange(null), [onChange]);
-  useEscapeKey(true, close);
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === "ArrowRight") go(1); if (e.key === "ArrowLeft") go(-1); };
-    window.addEventListener("keydown", onKey);
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => { window.removeEventListener("keydown", onKey); document.body.style.overflow = prev; };
-  }, [go]);
-
-  return (
-    <div className="fixed inset-0 z-[1000] flex flex-col bg-black/90" role="dialog" aria-modal="true" aria-label="ดูรูปขนาดเต็ม" onClick={close}>
-      <div className="flex items-center justify-between px-4 py-3 text-sm text-white/80">
-        <span>{index + 1} / {list.length}</span>
-        <button type="button" onClick={close} aria-label="ปิด" className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white hover:bg-white/20"><X size={20} /></button>
-      </div>
-      <div className="relative flex min-h-0 flex-1 items-center justify-center px-4" onClick={(e) => e.stopPropagation()}>
-        <img src={p.url} alt={p.title ?? "รูปร้าน DD Mobile"} className="max-h-full max-w-full rounded-xl object-contain" />
-        {list.length > 1 && (
-          <>
-            <button type="button" onClick={() => go(-1)} aria-label="รูปก่อนหน้า"
-                    className="absolute left-3 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/15 text-white hover:bg-white/30"><ChevronLeft size={24} /></button>
-            <button type="button" onClick={() => go(1)} aria-label="รูปถัดไป"
-                    className="absolute right-3 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/15 text-white hover:bg-white/30"><ChevronRight size={24} /></button>
-          </>
-        )}
-      </div>
-      <div className="min-h-[72px] px-6 py-4 text-center text-white" onClick={(e) => e.stopPropagation()}>
-        {p.title && <p className="font-semibold">{p.title}</p>}
-        {p.subtitle && <p className="mt-0.5 text-sm text-white/70">{p.subtitle}</p>}
-      </div>
-    </div>
   );
 }
