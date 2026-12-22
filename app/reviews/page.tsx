@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
-import { BadgeCheck, Facebook } from "lucide-react";
+import { BadgeCheck, Camera, Facebook } from "lucide-react";
 import StoreReviews from "@/components/reviews/StoreReviews";
 import SocialReviewsWall from "@/components/reviews/SocialReviewsWall";
 
 export const metadata: Metadata = {
   title: "รีวิวจากลูกค้าจริง | DD Mobile",
-  description: "รีวิวจากลูกค้า DD Mobile บนเพจ Facebook ของร้าน และคะแนนจากผู้ซื้อจริงทั้งหน้าร้าน เว็บไซต์ และโซเชียล — แสดงตามจริง",
+  description: "ภาพรีวิวจากแชทลูกค้า DD Mobile รีวิวบนเพจ Facebook และคะแนนจากผู้ซื้อจริง",
 };
 
-/** หน้ารีวิวทั้งร้าน (สาธารณะ): รีวิวจากเพจ Facebook (ข้อความ) → รีวิวผู้ซื้อจริงพร้อมดาว */
+/** หน้ารีวิวทั้งร้าน (สาธารณะ): ภาพรีวิว → รีวิวจากเพจ Facebook (ข้อความ) → รีวิวผู้ซื้อจริงพร้อมดาว */
 export default function ReviewsPage() {
   return (
     <div className="page-wrapper min-h-screen bg-bg-subtle">
@@ -17,9 +17,12 @@ export default function ReviewsPage() {
           <p className="section-label justify-center">รีวิวจากลูกค้าจริง</p>
           <h1 className="text-2xl font-bold text-text-heading md:text-3xl">ลูกค้าพูดถึง DD Mobile อย่างไร</h1>
           <p className="mx-auto mt-2 max-w-xl text-sm text-text-muted">
-            ข้อความจากรีวิวบนเพจ Facebook ของร้าน และคะแนนจากผู้ซื้อจริงทั้งหน้าร้าน เว็บไซต์ และโซเชียล — แสดงตามจริง
+            ดูภาพจากแชทลูกค้า รีวิวจากเพจ Facebook และคะแนนจากผู้ซื้อจริง
           </p>
           <nav aria-label="ไปยังส่วนรีวิว" className="mt-4 flex flex-wrap justify-center gap-2">
+            <a href="#photos" className="inline-flex items-center gap-1.5 rounded-full bg-yellow px-4 py-2 text-sm font-semibold text-text-heading hover:bg-yellow-hover">
+              <Camera size={15} aria-hidden /> ภาพรีวิวลูกค้า
+            </a>
             <a href="#facebook" className="inline-flex items-center gap-1.5 rounded-full border border-border-default bg-white px-4 py-2 text-sm font-semibold text-text-heading hover:border-yellow">
               <Facebook size={15} className="text-[#1877F2]" aria-hidden /> รีวิวจากเพจ Facebook
             </a>
