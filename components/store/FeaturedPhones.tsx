@@ -6,6 +6,7 @@ import Image from "next/image";
 import { ArrowLeft, ArrowRight, ArrowUpRight, BadgeCheck, Banknote, ChevronRight, HandCoins, Maximize2, Pause, Play, Repeat2, Smartphone, X } from "lucide-react";
 import { INTENT_SEEN_EVENT, isIntentSeen } from "@/components/IntentGate";
 import HeroPhone from "@/components/HeroPhone";
+import SketchHeadline from "./SketchHeadline";
 import DuoSequence from "./DuoSequence";
 import { stockImageLoader } from "@/lib/imageLoader";
 import { LINE_URL } from "@/lib/contact";
@@ -231,9 +232,7 @@ export default function FeaturedPhones({ products, onBudget, loading = false }: 
       <section className={styles.hero} aria-labelledby="store-title">
         <div className={styles.copy}>
           <p className={styles.eyebrow}>ผ่อนง่าย ไม่ต้องใช้บัตรเครดิต</p>
-          <h1 id="store-title">iPhone ที่ใช่<br />ผ่อนใน<span>งบคุณ
-            <svg viewBox="0 0 240 20" aria-hidden><path d="M1 13Q135 -10 238 10L236 14Q145 5 3 19ZM64 17Q154 5 224 15Q140 10 67 20Z" /></svg>
-          </span></h1>
+          <SketchHeadline ready={seen && visible && !blocked && !viewer} />
           <p className={styles.lede}>เลือกได้ทั้งมือหนึ่งและมือสอง<br />เทียบเงินดาวน์และค่างวดก่อนตัดสินใจ</p>
           <div className={styles.ctas}>
             <button onClick={event => { event.currentTarget.focus({ preventScroll: true }); onBudget(); }} aria-haspopup="dialog">

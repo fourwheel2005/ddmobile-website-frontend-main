@@ -1,0 +1,26 @@
+.title { width: min(92%, 452px); color: var(--ink); margin: 5px 0 6px }
+.title svg { display: block; width: 100%; height: auto; overflow: visible }
+@media (max-width: 740px) {
+  .title { width: min(93%, 356px); margin: 7px auto 3px }
+}
+/* Avoid briefly flashing the finished lettering before hydration. A failed
+   script still leaves the server-rendered headline visible after the hold. */
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  .title:not([data-ink]) svg { animation: hold 2s }
+}
+@keyframes hold { from, to { visibility: hidden } }
+@media (prefers-reduced-motion: no-preference) {
+  .title[data-ink="waiting"] svg { visibility: hidden }
+  .title:is([data-ink="writing"], [data-ink="paused"]) path {
+    stroke-dasharray: 1 1.1;
+    animation-name: draw;
+    animation-timing-function: cubic-bezier(.34,.12,.48,.97);
+    animation-fill-mode: both;
+  }
+  .title[data-ink="paused"] path { animation-play-state: paused }
+}
+@keyframes draw {
+  0% { stroke-dashoffset: 1; opacity: 0 }
+  1% { opacity: 1 }
+  100% { stroke-dashoffset: 0; opacity: 1 }
+}

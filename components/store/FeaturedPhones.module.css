@@ -35,9 +35,6 @@
 .copy { align-self: center; padding: 32px 0 32px 9%; position: relative; z-index: 1 }
 .eyebrow { display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 700 }
 .eyebrow::before, .top h2::before { content: ""; width: 27px; height: 17px; background: repeating-linear-gradient(90deg,#191919 0 6px,transparent 6px 9px); transform: skewX(-22deg); margin-left: 3px }
-.copy h1 { font-size: clamp(44px,4.7vw,70px); font-weight: 800; line-height: 1.14; letter-spacing: -.045em; margin: 12px 0 28px; color: var(--ink) }
-.copy h1 span { position: relative }
-.copy h1 svg { position: absolute; fill: white; width: 107%; left: -3%; bottom: -15px }
 .lede { color: #352c13; font-size: 19px; line-height: 1.5 }
 .ctas { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 30px }
 .ctas > * { font-size: 16px; font-weight: 650; display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; padding-inline: 20px; border-radius: 10px; border: 1px solid #1717178a }
@@ -164,8 +161,6 @@
   .copy { padding: 22px 6px 7px }
   .eyebrow { justify-content: center; font-size: 15px }
   .eyebrow::before { height: 12px; width: 22px; background-size: 8px; background-image: linear-gradient(90deg,#191919 60%,transparent 60%) }
-  .copy h1 { margin: 6px 0 21px; font-size: clamp(35px,10vw,50px); line-height: 1.16 }
-  .copy h1 svg { bottom: -11px }
   .lede { font-size: 14px }
   .ctas { gap: 9px; margin-top: 18px; justify-content: center }
   .ctas > * { min-height: 47px; font-size: 15px; padding-inline: clamp(10px,3.6vw,18px) }
