@@ -175,7 +175,7 @@ export default function Navbar() {
             <Image src="/images/logo.png" alt="" width={40} height={40} />
             <span className="logo-dd">DD<span className="text-yellow-hover">MOBILE</span></span>
           </Link>
-          <button id="storefront-search" type="button" aria-label="ค้นหาสินค้า" className={styles.search} onClick={event => openSearch(event.currentTarget)}>
+          <button id="storefront-search" data-catalog={pathname === "/products" || undefined} type="button" aria-label="ค้นหาสินค้า" className={styles.search} onClick={event => openSearch(event.currentTarget)}>
             <Search size={21} aria-hidden /><span>ค้นหา iPhone รุ่น สี หรือความจุ</span><kbd>/</kbd>
           </button>
           <a className={styles.line} href={LINE_URL} target="_blank" rel="noopener noreferrer" aria-label="ทัก LINE">

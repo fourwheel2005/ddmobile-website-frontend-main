@@ -74,6 +74,14 @@ export default function ProductReviews({ productName, variantId }: { productName
 
   useEffect(() => { load(0, false); }, [load]);
 
+  // A deep link can arrive before the async review section exists.
+  const section = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (data?.count && window.location.hash === "#product-reviews") {
+      section.current?.scrollIntoView({ block: "start" });
+    }
+  }, [data?.count]);
+
   const vote = async (r: Review) => {
     if (!localStorage.getItem("token")) { toast("เข้าสู่ระบบเพื่อกดว่ารีวิวมีประโยชน์", { icon: "🔒" }); return; }
     try {
@@ -87,7 +95,7 @@ export default function ProductReviews({ productName, variantId }: { productName
   const histTotal = Math.max(1, data.count);
 
   return (
-    <div className="card-dd mt-8">
+    <div ref={section} id="product-reviews" className="card-dd mt-8">
       <h2 className="flex items-center gap-2 font-bold text-text-heading">
         รีวิวจากผู้ซื้อจริง <span className="badge-dd badge-success"><BadgeCheck size={12} /> Verified</span>
       </h2>

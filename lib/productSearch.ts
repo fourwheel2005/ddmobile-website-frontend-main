@@ -301,3 +301,23 @@ export function deriveFacets(items: SearchableItem[], cond: Cond): Facets {
 export function hasActiveFilters(f: ProductFilters): boolean {
   return !!(f.query.trim() || f.model || f.grade || f.storages.length || f.battery !== "all" || f.maxPrice != null);
 }
+
+// Normalize the Thai spelling and compact model names before using the existing ranker.
+export function catalogQuery(raw: string): string {
+  return raw.trim().replace(/ไอโฟน/g, "iPhone").replace(/iphone(?=\d)/ig, "iPhone ")
+    .replace(/(\d)(?=pro|plus|mini)/ig, "$1 ").replace(/promax/ig, "Pro Max");
+}
+
+export function catalogSuggestions<T extends SearchableItem>(items: T[], displayed: T[], raw: string): T[] {
+  const query = catalogQuery(raw);
+  if (!query) return [];
+  const first = displayed.slice(0, 6);
+  if (first.length === 6) return first;
+  const ids = new Set(first.map(item => item.id));
+  // The original autocomplete also offers direct links to other conditions.
+  const rest = items.filter(item => !ids.has(item.id))
+    .map(item => ({ item, score: relevanceScore(item, query) }))
+    .filter(match => match.score > 0)
+    .sort((a, b) => soldLast(a.item, b.item) || b.score - a.score);
+  return first.concat(rest.slice(0, 6 - first.length).map(match => match.item));
+}
