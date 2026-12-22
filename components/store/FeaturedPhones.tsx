@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { ArrowLeft, ArrowRight, ArrowUpRight, BadgeCheck, Banknote, ChevronRight, HandCoins, Maximize2, Pause, Play, Repeat2, Smartphone, X } from "lucide-react";
 import { INTENT_SEEN_EVENT, isIntentSeen } from "@/components/IntentGate";
-import HeroPhone, { frameSrc, VIEW_FRAME } from "@/components/HeroPhone";
+import HeroPhone from "@/components/HeroPhone";
+import DuoSequence from "./DuoSequence";
 import { stockImageLoader } from "@/lib/imageLoader";
 import { LINE_URL } from "@/lib/contact";
 import { reservedLabel } from "@/lib/commerce";
@@ -40,17 +41,33 @@ export function available(item: HomeItem) {
     && (!item.options?.length || item.options.some(isAvailableOption));
 }
 
+type Finish = "orange" | "silver" | "blue";
+type Artwork = Finish | "air" | "teal" | "stock";
+type Angle = "both" | "front" | "back";
 type Slide = { kind: "duo" } | {
   kind: "product"; id: string; name: string; variantId?: string;
-  image: string; orange: boolean; color?: string | null;
+  image: string; artwork: Artwork; color?: string | null;
 };
 
 const models = [
-  { name: "iphone17promax", color: /cosmic orange|ส้ม/i, storage: "256GB" },
-  { name: "iphoneair", color: /sky blue|ฟ้า/i, storage: "256GB" },
+  { name: "iphone17promax", color: /orange|ส้ม/i, storage: "256GB" },
+  { name: "iphoneair", color: /sky[ -]?blue|ฟ้า/i, storage: "256GB" },
   { name: "iphone16", color: /teal|เขียว/i, storage: "128GB" },
 ];
 const normalize = (value: string) => value.toLowerCase().replace(/\s+/g, "").replace(/^apple/, "");
+
+// Use the B artwork only for a matching finish. Keep the original catalog
+// image available in the detail viewer, including when the stock color changes.
+function artworkFor(model: string, color: string, preferred: boolean): Artwork {
+  if (model === "iphone17promax") {
+    if (preferred) return "orange";
+    if (/deep[ -]?blue|น้ำเงิน/i.test(color)) return "blue";
+    if (/silver|เงิน/i.test(color)) return "silver";
+  }
+  if (model === "iphoneair" && preferred) return "air";
+  if (model === "iphone16" && preferred) return "teal";
+  return "stock";
+}
 
 export function buildSlides(items: HomeItem[]): Slide[] {
   const slides: Slide[] = [];
@@ -63,15 +80,15 @@ export function buildSlides(items: HomeItem[]): Slide[] {
       for (const option of options) {
         const color = option?.color ?? item.color;
         const matchesColor = model.color.test(color ?? "");
-        const orange = model.name === "iphone17promax" && matchesColor;
+        const artwork = artworkFor(model.name, color ?? "", matchesColor);
         const image = option?.imageUrl || item.imageUrl;
-        if (!orange && !image) continue;
+        if (artwork !== "orange" && !image) continue;
         const rank = (item.condition === "NEW" ? 4 : 0) + (matchesColor ? 2 : 0)
           + Number((option?.storage ?? item.storage)?.replace(/\s/g, "").toUpperCase() === model.storage);
         if (rank <= score) continue;
         score = rank;
         best = { kind: "product", id: item.id, variantId: option?.variantId, name: item.productName,
-          image: image || "", orange, color };
+          image: image || "", artwork, color };
       }
     }
     if (best) slides.push(best);
@@ -95,10 +112,24 @@ const shortcuts = [
   { icon: Repeat2, title: "เทิร์นเครื่อง", hint: "เก่าแลกใหม่", href: LINE_URL },
 ];
 
-export default function FeaturedPhones({ products, onBudget }: { products: HomeItem[]; onBudget: () => void }) {
+function ProPair({ finish }: { finish: Finish }) {
+  return (
+    <span className={styles.pair} data-finish={finish}>
+      <Image unoptimized src="/images/iphone-17-promax-orange-back.webp" width={307} height={879} alt="ด้านหลัง" draggable={false} />
+      <Image unoptimized src="/images/iphone-17-promax-orange-front.webp" width={316} height={868} alt="ด้านหน้า" draggable={false} />
+    </span>
+  );
+}
+
+export default function FeaturedPhones({ products, onBudget, loading = false }: {
+  products: HomeItem[]; onBudget: () => void; loading?: boolean;
+}) {
   const slides = useMemo(() => buildSlides(products), [products]);
   const [index, setIndex] = useState(0);
-  const [side, setSide] = useState<"both" | "back" | "front">("both");
+  const [side, setSide] = useState<Angle | "stock">("both");
+  const [angle, setAngle] = useState<Angle>("both");
+  const [replay, setReplay] = useState(0);
+  const [dragging, setDragging] = useState(false);
   const [viewer, setViewer] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [seen, setSeen] = useState(false);
@@ -113,13 +144,22 @@ export default function FeaturedPhones({ products, onBudget }: { products: HomeI
   const current = index % slides.length;
   const slide = slides[current];
   const duo = slide.kind === "duo";
-  const name = duo ? "iPhone Duo · โมเดลจำลอง" : slide.name;
+  const name = duo ? "iPhone Duo" : slide.name;
+  const finish = !duo && (slide.artwork === "orange" || slide.artwork === "silver" || slide.artwork === "blue")
+    ? slide.artwork : null;
+  const suspended = blocked || viewer || dragging || loading;
+  const running = seen && visible && inView && playing && !suspended;
+  const select = useCallback((next: number | ((value: number) => number)) => {
+    setIndex(next);
+    setAngle("both");
+  }, []);
   const href = duo ? null : `/products/${encodeURIComponent(slide.id)}` +
     (slide.variantId ? `?variant=${encodeURIComponent(slide.variantId)}` : "");
 
   useEffect(() => {
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
-    const onMotion = () => setPlaying(!motion.matches);
+    const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
+    const onMotion = () => setPlaying(!motion.matches && !saveData);
     const onVisible = () => setVisible(!document.hidden);
     const onSeen = () => setSeen(true);
     const onModal = () => setBlocked(!!document.querySelector('dialog[open], [aria-modal="true"]'));
@@ -144,22 +184,37 @@ export default function FeaturedPhones({ products, onBudget }: { products: HomeI
     };
   }, []);
 
-  useEffect(() => startRotation({
-    seen, visible, inView, playing, blocked: blocked || viewer || hover || focused,
-  }, slides.length, setIndex), [seen, visible, inView, playing, blocked, viewer, hover, focused, slides.length, index]);
+  useEffect(() => {
+    const fromHash = () => {
+      if (location.hash === "#duo") select(slides.findIndex(s => s.kind === "duo"));
+    };
+    const init = requestAnimationFrame(fromHash);
+    window.addEventListener("hashchange", fromHash);
+    return () => {
+      cancelAnimationFrame(init);
+      window.removeEventListener("hashchange", fromHash);
+    };
+  }, [slides, select]);
 
-  const move = (delta: number) => setIndex(n => (n + delta + slides.length) % slides.length);
+  useEffect(() => startRotation({
+    seen, visible, inView, playing, blocked: suspended || hover || focused,
+  }, slides.length, select), [seen, visible, inView, playing, suspended, hover, focused, slides.length, index, angle, replay, select]);
+
+  const move = (delta: number) => select(n => (n + delta + slides.length) % slides.length);
   const openViewer = (button: HTMLButtonElement) => {
     button.focus({ preventScroll: true });
     setSide("both");
     setViewer(true);
   };
-  const picture = duo
-    ? <Image unoptimized src={frameSrc(VIEW_FRAME.open, 640)} width={640} height={542} alt="iPhone Duo จอพับ สี Star White" draggable={false} />
-    : slide.orange ? <>
-      <Image unoptimized src="/images/iphone-17-promax-orange-back.webp" width={200} height={400} alt="iPhone 17 Pro Max สีส้ม ด้านหลัง" draggable={false} />
-      <Image unoptimized src="/images/iphone-17-promax-orange-front.webp" width={200} height={400} alt="ด้านหน้า" draggable={false} />
-    </> : <Image src={slide.image} loader={stockImageLoader} width={440} height={400} alt={[slide.name, slide.color].filter(Boolean).join(" ")} draggable={false} />;
+  const stock = !duo && slide.image ? (
+    <Image src={slide.image} loader={stockImageLoader} width={440} height={400}
+      alt={[slide.name, slide.color].filter(Boolean).join(" ")} draggable={false} />
+  ) : null;
+  const picture = duo ? <DuoSequence key={replay} running={running} loop={slides.length === 1} />
+    : finish ? <ProPair finish={finish} />
+    : slide.artwork === "air" ? <span className={styles.air} role="img" aria-label="iPhone Air สีฟ้า" />
+    : slide.artwork === "teal" ? <span className={styles.teal} role="img" aria-label="iPhone 16 สีเขียว" />
+    : stock;
   const label = <>{name} <ArrowUpRight size={16} aria-hidden /></>;
 
   return (
@@ -188,7 +243,6 @@ export default function FeaturedPhones({ products, onBudget }: { products: HomeI
           </div>
         </div>
         <div ref={art} className={styles.art} role="region" aria-label="รุ่นแนะนำ" aria-roledescription="สไลด์"
-          onPointerEnter={e => { if (e.pointerType === "mouse") setHover(true); }} onPointerLeave={() => setHover(false)}
           onFocus={e => setFocused(e.target.matches(":focus-visible"))}
           onBlur={() => setFocused(false)}
           onKeyDown={event => {
@@ -199,13 +253,16 @@ export default function FeaturedPhones({ products, onBudget }: { products: HomeI
           }}>
           <div className={styles.stage}
             onPointerDown={event => {
+              if (!event.isPrimary || event.button !== 0) return;
+              setDragging(true);
               swiped.current = false;
               pointer.current = { x: event.clientX, y: event.clientY };
               (event.target as HTMLElement).setPointerCapture(event.pointerId);
             }}
-            onPointerCancel={() => { pointer.current = null; }}
+            onPointerCancel={() => { pointer.current = null; setDragging(false); }}
             onPointerUp={event => {
-              if (!pointer.current) return;
+              if (!event.isPrimary || !pointer.current) return;
+              setDragging(false);
               const dx = event.clientX - pointer.current.x;
               const dy = event.clientY - pointer.current.y;
               pointer.current = null;
@@ -218,24 +275,39 @@ export default function FeaturedPhones({ products, onBudget }: { products: HomeI
               if (swiped.current && event.detail) { event.preventDefault(); event.stopPropagation(); }
               swiped.current = false;
             }}>
-            <div key={name} className={`${styles.device} ${!duo && slide.orange ? styles.pair : ""}`}>
+            <div key={name} className={styles.device} data-side={angle} data-running={running}
+              data-art={duo ? "duo" : slide.artwork}>
               {duo ? <button onClick={e => openViewer(e.currentTarget)} aria-label="ดูโมเดล iPhone Duo" aria-haspopup="dialog">{picture}</button>
                 : <Link href={href!} aria-label={`ดูรายละเอียด ${name}`} draggable={false}>{picture}</Link>}
             </div>
           </div>
-          <button className={styles.turn} onClick={e => openViewer(e.currentTarget)} aria-label={`${duo || slide.orange ? "เปลี่ยนมุมมอง" : "ขยายภาพ"} ${name}`} aria-haspopup="dialog">
-            {duo || slide.orange ? <Repeat2 size={20} /> : <Maximize2 size={18} />}
-          </button>
+          <div className={styles.turn}>
+            {finish && <button type="button" aria-label={`เปลี่ยนมุมมอง ${name}`}
+              onClick={() => setAngle(a => a === "both" ? "front" : a === "front" ? "back" : "both")}>
+              <Repeat2 size={20} aria-hidden />
+              <span className="sr-only" aria-live="polite">{{ both: "สองด้าน", front: "ด้านหน้า", back: "ด้านหลัง" }[angle]}</span>
+            </button>}
+            <button type="button" onClick={e => openViewer(e.currentTarget)}
+              aria-label={`${duo ? "เปลี่ยนมุมมอง" : "ขยายภาพ"} ${name}`} aria-haspopup="dialog">
+              {duo ? <Repeat2 size={20} /> : <Maximize2 size={18} />}
+            </button>
+          </div>
           <div className={styles.controls}>
             {slides.length > 1 && <button aria-label="รุ่นก่อนหน้า" onClick={() => move(-1)}><ArrowLeft size={20} /></button>}
             <div className={styles.center}>
-              <div className={styles.model} aria-live={playing ? "off" : "polite"}>
+              <div className={styles.model} onPointerEnter={e => { if (e.pointerType === "mouse") setHover(true); }}
+                onPointerLeave={() => setHover(false)} aria-live={playing ? "off" : "polite"}>
                 {duo ? <button onClick={e => openViewer(e.currentTarget)}>{label}</button> : <Link href={href!}>{label}</Link>}
               </div>
-              {slides.length > 1 && <div className={styles.dots}>
-                {slides.map((s, i) => <button key={s.kind === "duo" ? "duo" : s.id} aria-label={s.kind === "duo" ? "iPhone Duo" : s.name}
-                  aria-current={current === i ? "true" : undefined} onClick={() => setIndex(i)} />)}
-                <button className={styles.play} aria-label={playing ? "หยุดสลับรุ่นอัตโนมัติ" : "เล่นสลับรุ่นอัตโนมัติ"}
+              {!loading && <div className={styles.dots}>
+                {slides.length > 1 && slides.map((s, i) => <button key={s.kind === "duo" ? "duo" : s.id} aria-label={s.kind === "duo" ? "iPhone Duo" : s.name}
+                  aria-current={current === i ? "true" : undefined} onClick={() => {
+                    if (current === i && duo && playing) setReplay(n => n + 1);
+                    select(i);
+                  }} />)}
+                <button className={styles.play} aria-label={slides.length > 1
+                  ? (playing ? "หยุดสลับรุ่นอัตโนมัติ" : "เล่นสลับรุ่นอัตโนมัติ")
+                  : (playing ? "หยุดภาพเคลื่อนไหว" : "เล่นภาพเคลื่อนไหว")}
                   onClick={() => { setPlaying(!playing); setFocused(false); setHover(false); }}>
                   {playing ? <Pause size={15} fill="currentColor" /> : <Play size={15} fill="currentColor" />}
                 </button>
@@ -254,14 +326,16 @@ export default function FeaturedPhones({ products, onBudget }: { products: HomeI
           <HeroPhone />
           <p className="text-center text-sm text-text-muted">ลากซ้าย–ขวาหรือใช้ปุ่มลูกศรเพื่อหมุน พับ และกางเครื่อง</p>
         </> : <>
-          <div className={`${styles.preview} ${slide.orange ? styles.pair : ""}`} data-side={side}>{picture}</div>
-          {slide.orange && <div className="flex justify-center gap-2">
+          <div className={styles.preview} data-side={side}>{finish && side !== "stock" ? picture : stock}</div>
+          {finish && <div className="flex flex-wrap justify-center gap-2">
             {(["both", "back", "front"] as const).map((value, i) => (
               <button key={value} aria-pressed={value === side} onClick={() => setSide(value)}
                 className="min-h-11 rounded-xl bg-bg-subtle px-3 text-sm font-semibold aria-pressed:bg-yellow">
                 {["สองด้าน", "ด้านหลัง", "ด้านหน้า"][i]}
               </button>
             ))}
+            {stock && <button type="button" aria-pressed={side === "stock"} onClick={() => setSide("stock")}
+              className="min-h-11 rounded-xl bg-bg-subtle px-3 text-sm font-semibold aria-pressed:bg-yellow">รูปสินค้า</button>}
           </div>}
         </>}
       </StoreDialog>}

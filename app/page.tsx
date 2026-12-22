@@ -60,7 +60,7 @@ export default function Home() {
 
   return (
     <div className={`page-wrapper flex min-h-screen flex-col ${styles.home}`}>
-      <FeaturedPhones products={products} onBudget={() => setBudget(true)} />
+      <FeaturedPhones products={products} loading={isLoading} onBudget={() => setBudget(true)} />
       {budget && <BudgetPicker items={products} instFor={instFor} loading={isLoading} close={() => setBudget(false)} />}
 
       <section className={styles.featured} aria-labelledby="recommended">

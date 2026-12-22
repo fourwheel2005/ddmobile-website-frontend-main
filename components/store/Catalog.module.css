@@ -73,8 +73,8 @@
 .tools { justify-content: space-between; gap: 10px; margin-bottom: 16px }
 .tools .count { font-size: 15px; color: var(--muted) }
 .sort { position: relative }
-.sort svg { position: absolute; left: 13px; pointer-events: none }
-.sort select { padding-inline: 40px 12px; font-size: 15px; font-weight: 550; cursor: pointer; width: 180px; color: var(--ink) }
+.sort svg { position: absolute; right: 12px; pointer-events: none }
+.sort select { -webkit-appearance: none; appearance: none; padding: 0 36px 0 14px; font-size: 15px; font-weight: 550; cursor: pointer; width: 180px; color: var(--ink) }
 .chips { gap: 7px; flex-wrap: wrap; margin-bottom: 16px }
 .chips button { border: 1px solid var(--line); background: white; border-radius: 20px; padding: 6px 11px; gap: 5px; max-width: 100%; font-size: 14px; font-weight: 550 }
 .chips button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
@@ -166,8 +166,8 @@
   .tools { display: grid; grid-template-columns: minmax(0,1fr) auto; row-gap: 18px; margin-bottom: 14px }
   .filterButton { justify-self: start; padding-inline: 16px }
   .sort { grid-column: 2; grid-row: 1; justify-content: flex-end }
-  .sort select { padding-inline: 34px 6px; width: 165px; font-size: 16px; min-height: 44px }
-  .sort svg { left: 10px }
+  .sort select { padding-inline: 10px 30px; width: 165px; font-size: 16px; min-height: 44px }
+  .sort svg { right: 8px }
   .tools .count { grid-row: 2; grid-column: 1/-1; justify-self: end; margin: 0; font-size: 14px; line-height: 25px }
   .tools .count:empty { display: none }
   .tools:not(:has(~ .chips)) + section .category { margin-top: -39px; max-width: 62% }

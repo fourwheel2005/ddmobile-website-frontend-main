@@ -4,7 +4,7 @@ import { useSearchParams } from "next/navigation";
 import api from "@/lib/api";
 import { getCatalog } from "@/lib/catalog";
 import { baht } from "@/lib/money";
-import { Search, Smartphone, ArrowUpDown, X, ChevronRight, Sparkles, RotateCcw, ShoppingCart, Cable, Zap, Star, SlidersHorizontal, Scale } from "lucide-react";
+import { Search, Smartphone, ChevronDown, X, ChevronRight, Sparkles, RotateCcw, ShoppingCart, Cable, Zap, Star, SlidersHorizontal, Scale } from "lucide-react";
 import SaveProductButton from "@/components/store/SaveProductButton";
 import Link from "next/link";
 import CatalogSearch from "@/components/store/CatalogSearch";
@@ -351,7 +351,7 @@ function ProductsContent() {
               </button>
               <span className={styles.count} role="status">{!isLoading && !error && <>พบ <b>{displayed.length}</b> รายการ</>}</span>
               <div className={styles.sort}>
-                <ArrowUpDown size={17} aria-hidden />
+                <ChevronDown size={18} aria-hidden />
                 <select value={sortBy} onChange={e => changeSort(e.target.value as SortKey)} aria-label="เรียงลำดับ">
                   {sortOptions.filter(o => !(o.phonesOnly && cond === "ACCESSORY")).map(o => <option key={o.key} value={o.key}>{o.label}</option>)}
                 </select>

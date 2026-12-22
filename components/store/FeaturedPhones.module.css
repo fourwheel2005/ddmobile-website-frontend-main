@@ -44,7 +44,7 @@
 .ctas button { background: var(--ink); color: white }
 .ctas button:hover { background: #353535 }
 .ctas a:hover { background: #ffffff70 }
-.art { position: relative; isolation: isolate; min-width: 0 }
+.art { position: relative; isolation: isolate; min-width: 0; container-type: inline-size }
 .art::before {
   content: ""; position: absolute; z-index: -1;
   width: 116%; aspect-ratio: 1; border-radius: 50%; left: -5%; top: -11%;
@@ -53,18 +53,61 @@
 }
 .stage { position: absolute; inset: 3% 6% 19% 2%; touch-action: pan-y; user-select: none }
 .device, .device > *, .preview { width: 100%; height: 100%; display: flex; justify-content: center; align-items: center }
-.device { animation: arrive .45s ease-out }
-@keyframes arrive { from { opacity: 0; transform: translateX(18px) } }
-.device img, .preview img { height: 94%; width: auto; max-width: 90%; object-fit: contain; pointer-events: none; filter: drop-shadow(0 13px 9px #51270028) }
-.pair img { height: 91%; max-width: 43%; transform: rotate(7deg); margin: 0 1.5% }
-.pair img + img { transform: translateY(2%) rotate(7deg) }
+.device { animation: arrive .45s ease-out; perspective: 930px }
+@keyframes arrive { from { opacity: 0; transform: translateX(5%) } }
+.device > *, .pair { transform-style: preserve-3d }
+.device img, .preview img { height: 94%; width: auto; max-width: 90%; object-fit: contain; pointer-events: none }
+.device[data-art="stock"] { mix-blend-mode: multiply }
+.device[data-art="stock"] img { height: 110%; max-width: 100% }
+.duo { position: relative; display: block; width: 100%; height: 108%; filter: drop-shadow(0 16px 9px #62310038) }
+.duo img, .duo canvas { position: absolute; inset: 0; width: 100%; max-width: none; height: 100%; object-fit: contain }
+.duo:has(canvas[data-frame]) img, .duo canvas:not([data-frame]) { visibility: hidden }
+.pair { position: relative; width: 100%; height: 97% }
+.pair img {
+  position: absolute; left: 50%; top: 3%; height: 94%; max-width: 43%;
+  filter: var(--finish, brightness(1)) drop-shadow(0 15px 9px #62310038);
+  transform: translate(-107%,0) rotate(7deg) translateZ(10px);
+  transition: transform .55s cubic-bezier(.24,.66,.25,1), opacity .32s;
+}
+.pair img + img { transform: translate(-9%,2%) rotate(7deg) translateZ(-6px) }
+.pair[data-finish="silver"] img { --finish: grayscale(1) brightness(1.38) }
+.pair[data-finish="silver"] img + img { --finish: grayscale(1) sepia(.45) hue-rotate(158deg) }
+.pair[data-finish="blue"] img { --finish: hue-rotate(193deg) saturate(.52) brightness(.68) }
+.device[data-side="front"] img + img, .device[data-side="back"] img:first-child { transform: translate(-50%,0) scale(1.03) }
+.device[data-side="front"] img:first-child { transform: translate(-100%,6%) rotateY(-65deg) scale(.8); opacity: 0 }
+.device[data-side="back"] img + img { transform: translate(0,6%) rotateY(65deg) scale(.8); opacity: 0 }
+.air, .teal { position: relative; display: block; height: 92%; filter: drop-shadow(0 15px 10px #53300038) }
+.air { aspect-ratio: 646/810; border-radius: 12% / 9.6%; background: url(/images/hero-air.webp) 50% 54.9% / 185.76% auto no-repeat }
+.teal { aspect-ratio: 510/1055; border-radius: 20% / 9.7%; background: url(/images/hero-teal.webp) 36.2% 50% / 235.3% auto no-repeat; transform: rotate(-9deg) }
+.teal::after {
+  content: ""; position: absolute; left: 124%; top: 6%; height: 99.5%; aspect-ratio: 51/1050;
+  background: url(/images/hero-teal.webp) 76.2% 50% / 2353% auto no-repeat;
+  border-radius: 26% / 1.4%; transform: rotate(17deg);
+}
+/* Leave the right edge clear for the view controls in a narrow hero column. */
+@container (max-width: 410px) {
+  .device .pair { left: -4% }
+  .air, .teal { height: min(92%, 79cqi) }
+  .air { left: -4% }
+  .teal { left: -10% }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .device:not([data-art="duo"]) > a { animation: showcase 6.5s ease-in-out infinite paused }
+  .device[data-running="true"]:not([data-art="duo"]) > a { animation-play-state: running }
+}
+@keyframes showcase {
+  0%,100% { transform: rotateY(0) }
+  33% { transform: translateY(-1.5%) rotateY(-12deg) rotateX(4deg) }
+  70% { transform: translateY(.5%) rotateY(10deg) rotateX(-3deg) }
+}
 .preview { height: min(58dvh, 440px) }
-.preview.pair img { height: 90%; transform: none }
+.preview .pair { display: flex; align-items: center; justify-content: center; gap: 3% }
+.preview .pair img { position: static; height: 90%; transform: none }
 .preview[data-side="front"] img:first-child, .preview[data-side="back"] img:last-child { display: none }
 .preview:not([data-side="both"]) img { max-width: 90% }
 .art button, .model a { display: inline-flex; align-items: center; justify-content: center; gap: 5px }
-.turn, .controls > button, .play { background: #fffd; border-radius: 50%; width: 44px; height: 44px; flex: none }
-.turn { position: absolute; right: 3%; bottom: 20% }
+.turn button, .controls > button, .play { background: #fffd; border-radius: 50%; width: 44px; height: 44px; flex: none }
+.turn { position: absolute; right: 3%; bottom: 20%; display: grid; gap: 6px }
 .controls { position: absolute; bottom: 5px; inset-inline: 0; display: flex; justify-content: center; align-items: center; gap: 16px }
 .center { min-width: 190px; text-align: center; font-weight: 700; font-size: 15px }
 .model > * { min-height: 32px; line-height: 1.2 }
@@ -74,7 +117,7 @@
 .dots button:not(.play)::before { content: ""; width: 7px; height: 7px; border-radius: 6px; background: #19191952 }
 .dots button[aria-current]::before { background: var(--ink); width: 24px }
 .dots .play { min-height: 34px; width: 36px; height: 34px; border-radius: 20px }
-.turn:hover, .controls > button:hover, .play:hover { background: var(--ink); color: white }
+.turn button:hover, .controls > button:hover, .play:hover { background: var(--ink); color: white }
 .featured { margin-block: 26px 36px }
 .top { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 24px }
 .top h2 { display: flex; align-items: center; gap: 12px; font-size: 34px; font-weight: 800 }
@@ -127,10 +170,11 @@
   .ctas { gap: 9px; margin-top: 18px; justify-content: center }
   .ctas > * { min-height: 47px; font-size: 15px; padding-inline: clamp(10px,3.6vw,18px) }
   .art { height: clamp(265px,66vw,300px) }
-  .pair img { height: 86% }
+  .pair img { height: 90% }
   .art::before { width: min(88%, 410px); left: 50%; transform: translateX(-50%); top: 14% }
   .stage { inset: 0 8% 25% }
   .turn { bottom: 34% }
+  .duo { width: min(100%, 74cqi); left: clamp(-6%, 50cqi - 185px, 0px) }
   .controls { bottom: 4px; gap: 5px }
   .center { min-width: min(190px, 59%); font-size: 14px }
   .quick { padding: 10px 2px }
@@ -154,4 +198,5 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .device { animation: none }
+  .pair img { transition: none }
 }
