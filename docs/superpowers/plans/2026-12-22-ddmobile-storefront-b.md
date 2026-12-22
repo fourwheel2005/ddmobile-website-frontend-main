@@ -51,7 +51,8 @@ node_modules/.bin/vitest run lib/{chromeless,contact,commerce,services,productSe
 
 **ข้อมูลเข้าและออก** ใช้ `useCart()`, `WEB_CHECKOUT`, `hasAdminAccess`, `isChromelessPath`, `SERVICES` และ `LINE_URL` เดิม ส่งต่อ `dd:intent-seen` หลังปิดหน้าต่าง เสนอ `useSavedProducts(): { ids: string[], toggle: (id: string) => void }` เก็บเฉพาะรหัสใน sessionStorage คนละ key กับ `dd-compare` รองรับกรณี storage ใช้ไม่ได้โดยใช้หน่วยความจำในแท็บ
 
-- [ ] 01.1 ล็อกพฤติกรรมส่วนหัวเดิมด้วยการ render ผู้เยี่ยมชม ตะกร้าว่าง/มีของ เปิด/ปิด checkout และหน้าที่ต้องซ่อนเมนู ใช้ mock แทน API และสถานะผู้ใช้ ตรวจด้วย `node_modules/.bin/vitest run components/Navbar.test.tsx`
+- [x] 01.1 ล็อกพฤติกรรมส่วนหัวเดิมด้วยการ render ผู้เยี่ยมชม ตะกร้าว่าง/มีของ เปิด/ปิด checkout และหน้าที่ต้องซ่อนเมนู ใช้ mock แทน API และสถานะผู้ใช้ ตรวจด้วย `node_modules/.bin/vitest run components/Navbar.test.tsx`
+  - ผลตรวจ 22 ธ.ค. 2569 ผ่าน 11 ข้อใน Vitest และผ่าน ESLint ใช้การ render HTML ฝั่งเซิร์ฟเวอร์ร่วมกับ mock ของตะกร้า การตั้งค่า checkout และจุดเชื่อมต่อภายนอก ตรวจการวางตำแหน่ง IntentGate เท่านั้น พฤติกรรมของตัวหน้าต่างและบัญชีหลังเข้าสู่ระบบอยู่ในข้อ 01.4–01.7
 - [ ] 01.2 เพิ่มการตรวจต่อไปนี้ก่อนแก้หน้าตา คาดว่าไม่พบเมนูรีวิวและปุ่มค้นหาในส่วนหัวเดิม บันทึกผลก่อนเปลี่ยน
 
 ```ts
@@ -162,7 +163,7 @@ it.each([[9900, 3590, 52980], [10000, 3582, 52984], [21900, 2590, 52980]])(
 - [ ] 04.4 ตรวจกรอกว่าง 0 ต่ำกว่าขั้นต่ำ สูงกว่าเพดาน ค่าไม่ลงตัว Enter และ blur สลับงวด/แผน/ความจุ/รุ่นและโปรโมชั่น ตรวจสรุปราคาเดิมเทียบโปร ตัวอย่างดาวน์ 10,000 ต้องอธิบายส่วนต่าง 4 บาท แยกคำว่า “ผ่อนเริ่ม” ออกจาก “ยอดที่คุณเลือก” ในแถบล่าง
 - [ ] 04.5 แยกการแสดง PlanPreview ในหน้าวิธีผ่อนโดยใช้ InstallmentBox ชุดเดียวกัน ถ้าต้องส่งต่อให้เก็บเฉพาะรหัสรายการ รหัสตัวเลือก แผน จำนวนเดือน และดาวน์ที่ต้องการในแท็บ ตรวจซ้ำกับแผนที่โหลดใหม่ก่อนใช้ ล้างตัวเลือกที่หมดอายุหรือคนละเครื่อง ห้ามเชื่อราคาและค่างวดจาก URL ห้ามเก็บ IMEI บัตร หรือข้อมูลผู้ใช้ในการคืนสถานะ
 - [ ] 04.6 ตรวจเส้นทางกดยืนยัน รับ `planLabel`, `downPayment`, `months`, `monthly` ใน dialog และไม่แก้รุ่นที่ล็อกไว้ ตรวจแผนไม่มีข้อมูล/ไม่มีงวด, อุปกรณ์เสริม และ `installmentSnapshot(null)` เฉพาะกรณีที่เว็บจริงอนุญาต คงทางเลือกซื้อสด LINE และ checkout ตามสวิตช์เดิม
-- [ ] 04.7 รัน `node_modules/.bin/vitest run lib/installment.test.ts components/InstallmentBox.promo.test.ts components/InstallmentBox.storefront.test.tsx lib/serviceRequest.test.ts` บันทึกคู่ค่าหน้าเครื่องกับหน้ายืนยัน ตรวจ 7 เครื่อง × 7 ค่าในข้อมูลจำลองของ Next.js แล้ว commit `feat(storefront): show editable down payment and retain selected quote`
+- [ ] 04.7 รัน `node_modules/.bin/vitest run lib/installment.test.ts components/InstallmentBox.promo.test.ts components/InstallmentBox.storefront.test.tsx lib/serviceRequest.test.ts` บันทึกคู่ค่าหน้าเครื่องกับหน้ายืนยัน ตรวจ 7 เครื่อง × 7 ค่า ได้แก่ ว่าง, 0, ฐาน + 1, ฐาน + 101, ฐาน + 1,200, 21,900 และ 999,999 ในข้อมูลจำลองของ Next.js แล้ว commit `feat(storefront): show editable down payment and retain selected quote`
 
 ## Session 05 · ขายเครื่อง ผ่อนบอลลูน และคำขอผ่อน
 
