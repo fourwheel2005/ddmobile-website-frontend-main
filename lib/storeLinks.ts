@@ -1,4 +1,12 @@
-import { FACEBOOK_URL, INSTAGRAM_URL, LINE_URL, TEL, TEL_HREF, TIKTOK_URL } from "./contact";
+import { FACEBOOK_URL, INSTAGRAM_URL, LINE_URL, LINE_ADD_FRIEND_URL, LINE_ID, lineChatUrl, TEL, TEL_HREF, TIKTOK_URL } from "./contact";
+
+// Keep the editable profile URL intact. Only enable direct chat for the shop's known OA.
+const shopProfiles = new Set([LINE_URL, LINE_URL.replace(LINE_ID, encodeURIComponent(LINE_ID)), LINE_ADD_FRIEND_URL]);
+const chatUrl = lineChatUrl("สนใจสอบถามสินค้าของ DD Mobile");
+
+export function storeDestination({ id, href }: Pick<StoreLink, "id" | "href">) {
+  return id === "line" && shopProfiles.has(href) ? chatUrl : href;
+}
 
 export const storeLinks = [
   { id: "shop", name: "เลือกดูสินค้า", href: "/products" },
