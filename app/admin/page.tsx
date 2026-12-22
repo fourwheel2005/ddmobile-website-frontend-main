@@ -7,7 +7,7 @@ import {
   LayoutDashboard, Smartphone, ClipboardList, Users,
   LogOut, Clock, CheckCircle2, Loader2,
   X, AlertTriangle, Warehouse, Menu, Search,
-  ShoppingBag, Check, Eye, Truck, Store, CreditCard, Receipt, UserCog, TicketPercent, Banknote, TrendingUp, Zap, Star, Target, Inbox, RotateCcw, Scale, Images, Clapperboard, Megaphone, Link2, ThumbsUp
+  ShoppingBag, Check, Eye, Truck, Store, CreditCard, Receipt, UserCog, TicketPercent, Banknote, TrendingUp, Zap, Star, Target, Inbox, RotateCcw, Scale, Images, Clapperboard, Megaphone, Facebook, Link2, ThumbsUp
 } from "lucide-react";
 import Link from "next/link";
 import toast from "react-hot-toast";
@@ -24,6 +24,7 @@ import StoreGalleryAdmin from "@/components/StoreGalleryAdmin";
 import ReviewPhotosAdmin from "@/components/ReviewPhotosAdmin";
 import SocialReviewsAdmin from "@/components/SocialReviewsAdmin";
 import ProductClipsAdmin from "@/components/ProductClipsAdmin";
+import MetaLeadsAdmin from "@/components/MetaLeadsAdmin";
 import LinksAdmin from "@/components/LinksAdmin";
 import CampaignPagesAdmin from "@/components/campaign/CampaignPagesAdmin";
 import { LineChatAccountSetting, LineChatOffBanner } from "@/components/LineChatButton";
@@ -685,6 +686,7 @@ export default function AdminDashboard() {
               {/* คลิปสินค้า (หน้าแรก + หน้าสินค้า) */}
               {activeMenu === "คลิปสินค้า" && <ProductClipsAdmin />}
 
+              {activeMenu === "ลิงก์โฆษณา Meta" && <MetaLeadsAdmin />}
               {activeMenu === "รวมลิงก์ร้าน" && <LinksAdmin />}
               {/* หน้า Landing ยิงแอด (/p/{slug}) */}
               {activeMenu === "หน้า Landing ยิงแอด" && <CampaignPagesAdmin />}
@@ -883,6 +885,7 @@ const menuItems = [
   { name: "รีวิว Facebook + รูป", icon: ThumbsUp },
   { name: "หน้าร้าน & ทีมงาน", icon: Images },
   { name: "คลิปสินค้า", icon: Clapperboard },
+  { name: "ลิงก์โฆษณา Meta", icon: Facebook },
   { name: "รวมลิงก์ร้าน", icon: Link2 },
   { name: "หน้า Landing ยิงแอด", icon: Megaphone },
   { name: "บริการที่ลูกค้าสนใจ", icon: Target },

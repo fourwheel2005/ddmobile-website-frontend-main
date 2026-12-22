@@ -6,4 +6,4 @@ import { PAYMENT_NOTICE_PATH } from "@/lib/paymentNotice";
  * หน้า Landing ยิงแอด (/p/…) + หน้าประกาศการชำระค่างวด
  */
 export const isChromelessPath = (pathname: string | null | undefined) =>
-  isLandingPath(pathname) || pathname === PAYMENT_NOTICE_PATH || pathname === "/links";
+  isLandingPath(pathname) || pathname === PAYMENT_NOTICE_PATH || pathname === "/links" || pathname === "/meta";
