@@ -686,3 +686,8 @@ html:has([data-compare-bar]) { scroll-padding-bottom: calc(142px + env(safe-area
   html:has([data-compare-bar]) { scroll-padding-bottom: 94px; }
   main:has([data-compare-bar]) ~ [data-floating-actions] { bottom: 100px; }
 }
+
+/* The payment controls occupy the right column. Keep both floating shortcuts clear of them. */
+@media (min-width: 768px) and (max-width: 1450px) {
+  main:has(#installment-box) ~ [data-floating-actions] { left: 20px; right: auto; align-items: flex-start; }
+}

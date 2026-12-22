@@ -231,3 +231,16 @@ describe("ปุ่มปรับดาวน์", () => {
     expect(v.length).toBeLessThanOrEqual(4);
   });
 });
+
+describe("Storefront B · iPhone 17 Pro Max", () => {
+  it.each([[9900, 3590, 52980], [10000, 3582, 52984], [21900, 2590, 52980]])(
+    "ดาวน์ %i ได้ค่างวด %i และรวม %i", (down, monthly, total) => {
+      const range = downRange(48900, 9900, { months: 12, monthly: 3590 });
+      expect(range).toEqual({ min: 9900, max: 34230 });
+      const used = effectiveDown(down, range, 9900);
+      const quote = monthlyForDown(3590, 12, 9900, used);
+      expect(quote).toBe(monthly);
+      expect(contractTotal(used, quote, 12)).toBe(total);
+    }
+  );
+});

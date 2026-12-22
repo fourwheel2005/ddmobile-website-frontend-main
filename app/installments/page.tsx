@@ -1,15 +1,17 @@
 "use client";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import {
   CheckCircle2, MessageCircle, FileSignature, ShoppingBag, UserCheck, FileText, IdCard
 } from "lucide-react";
 import Link from "next/link";
 import api from "@/lib/api";
-import { minValidMonthly, type InstallmentPlan, type InstallmentSerial } from "@/lib/installment";
+import PlanPreview from "@/components/store/PlanPreview";
+import { buildInstLookup, minValidMonthly, type InstallmentPlan, type InstallmentSerial } from "@/lib/installment";
 import { LINE_URL } from "@/lib/contact";
 import { SERVICES } from "@/lib/services";
 
 export default function InstallmentsPage() {
+  const [instFor, setInstFor] = useState(() => buildInstLookup([], []));
   const [minMonthly, setMinMonthly] = useState<number | null>(null);
   const [rateReady, setRateReady] = useState(false);
 
@@ -23,6 +25,7 @@ export default function InstallmentsPage() {
         ]);
         const plans = Array.isArray(plansRes.data) ? plansRes.data as InstallmentPlan[] : [];
         const serials = Array.isArray(serialsRes.data) ? serialsRes.data as InstallmentSerial[] : [];
+        if (!cancelled) setInstFor(() => buildInstLookup(plans, serials));
         // ค่างวดต่ำสุดจาก terms ที่ "งวดสมเหตุสมผล" เท่านั้น — กันข้อมูลกรอกสลับช่อง (months↔monthly) โผล่เป็น ฿12
         const perModelMin = [
           ...plans.map((plan) => minValidMonthly(plan.terms)),
@@ -42,13 +45,19 @@ export default function InstallmentsPage() {
   return (
     <div className="page-wrapper min-h-screen bg-bg-base">
 
+      <div className="bg-[#f5f6f7]">
+        <Suspense fallback={<p className="container-dd py-8">กำลังโหลดเครื่องคำนวณ…</p>}>
+          <PlanPreview instFor={instFor} rateReady={rateReady} />
+        </Suspense>
+      </div>
+
       {/* 1. HEADER */}
-      <section className="bg-bg-subtle">
+      <section id="installment-steps" className="bg-bg-subtle">
         <div className="container-dd py-12 md:py-16">
           <span className="badge-dd badge-warning">อาชีพไหนก็ผ่อนได้</span>
-          <h1 className="mt-4 text-3xl font-bold text-text-heading md:text-5xl">
+          <h2 className="mt-4 text-3xl font-bold text-text-heading md:text-5xl">
             อยากได้มือถือ แต่ไม่มีบัตรเครดิต <span className="text-yellow-hover">ทำไงดี?</span>
-          </h1>
+          </h2>
           <p className="mt-4 max-w-2xl text-text-muted">
             ที่ ดีดี โมบาย เราช่วยให้คุณเลือกแผนผ่อนตามรุ่นและคุณสมบัติของคุณได้ง่ายขึ้น โดยแอดมินจะยืนยันเงื่อนไขก่อนดำเนินการทุกครั้ง
           </p>

@@ -35,7 +35,7 @@ const dateTh = (s: string | null) =>
  * รีวิวใต้สินค้าแบบ Shopee/Lazada: สรุปเฉลี่ย + histogram + filter ดาว/มีรูป
  * + sort ตาม relevance + โหวตมีประโยชน์ + ร้านตอบกลับ · ทุกรีวิว = ผู้ซื้อจริง
  */
-export default function ProductReviews({ productName, variantId }: { productName: string; variantId?: string | null }) {
+export default function ProductReviews({ productName, variantId, onCount }: { productName: string; variantId?: string | null; onCount?: (count: number) => void }) {
   const [data, setData] = useState<Data | null>(null);
   const [items, setItems] = useState<Review[]>([]);
   const [star, setStar] = useState(0);
@@ -55,6 +55,7 @@ export default function ProductReviews({ productName, variantId }: { productName
         params: { name: productName, ...(variantId ? { variantId } : {}), star, withImages, sort, page: p, size: PAGE_SIZE },
       });
       if (seq !== reqSeq.current) return;   // มีคำขอใหม่กว่าแล้ว — ทิ้งผลนี้
+      if (!res.data || !Array.isArray(res.data.reviews) || !Number.isFinite(res.data.average) || !Number.isFinite(res.data.count)) return;
       setData(res.data);
       setItems((prev) => (append ? [...prev, ...res.data.reviews] : res.data.reviews));
       setPage(p);
@@ -73,6 +74,8 @@ export default function ProductReviews({ productName, variantId }: { productName
   }, [lightbox]);
 
   useEffect(() => { load(0, false); }, [load]);
+
+  useEffect(() => { onCount?.(data?.count ?? 0); }, [data?.count, onCount]);
 
   // A deep link can arrive before the async review section exists.
   const section = useRef<HTMLDivElement>(null);
