@@ -1,9 +1,12 @@
 "use client";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
+import { Toaster } from "react-hot-toast";
 import { createPortal } from "react-dom";
 import { CreditCard, X } from "lucide-react";
-import { useEscapeKey } from "@/lib/useEscapeKey";
+import { contractTotal } from "@/lib/installment";
+import { baht } from "@/lib/money";
 import type { InstallmentInterest } from "@/lib/serviceRequest";
+import styles from "./Service.module.css";
 import ServiceRequestForm from "./ServiceRequestForm";
 
 /**
@@ -17,29 +20,42 @@ export default function InstallmentRequestDialog({ product, onClose }: {
   product: InstallmentInterest;
   onClose: () => void;
 }) {
-  useEscapeKey(true, onClose);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const { downPayment, monthly, months } = product;
+  const total = downPayment != null && monthly != null && months != null
+    ? contractTotal(downPayment, monthly, months) : null;
 
   // ล็อกการเลื่อนหน้าหลังโมดัล (มือถือเลื่อนทะลุแล้วหลงตำแหน่ง)
   useEffect(() => {
+    const el = dialog.current!;
+    el.showModal();
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    return () => { document.body.style.overflow = prev; };
+    return () => { el.close(); document.body.style.overflow = prev; };
   }, []);
 
   return createPortal(
-    <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="inst-dialog-title">
-      <div className="relative my-auto max-h-[94dvh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-border-default bg-bg-base p-4 shadow-[0_24px_60px_rgba(16,24,40,0.22)] sm:p-6">
-        <button type="button" onClick={onClose} aria-label="ปิด" className="modal-close"><X size={20} /></button>
-        <div className="mb-4 flex items-center gap-2 pr-12">
-          <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl bg-yellow/20 text-yellow-hover"><CreditCard size={18} /></span>
-          <div className="min-w-0">
-            <h2 id="inst-dialog-title" className="text-lg font-bold text-text-heading">ยืนยันผ่อนเครื่องนี้</h2>
-            <p className="truncate text-xs text-text-muted">{product.productName}</p>
-          </div>
+    <dialog ref={dialog} aria-labelledby="inst-dialog-title" onCancel={event => { event.preventDefault(); onClose(); }}
+      className={styles.dialog}>
+      {/* native dialog อยู่เหนือ Toaster ของ layout จึงต้องแสดงผลการส่งในชั้นนี้ด้วย */}
+      <Toaster position="top-center" />
+      <header>
+        <CreditCard />
+        <div className="min-w-0">
+          <h2 id="inst-dialog-title" className="text-lg font-bold text-text-heading">ยืนยันผ่อนเครื่องนี้</h2>
+          <p className="text-sm text-text-muted">{[product.productName, product.storage, product.color].filter(Boolean).join(" · ")}</p>
         </div>
+        <button type="button" onClick={onClose} aria-label="ปิด"><X size={20} /></button>
+      </header>
+      <div className={styles.dialogBody}>
+        {total != null && <div data-confirm-quote>
+          {product.planLabel && <p className="mb-1 break-words">{product.planLabel}</p>}
+          <p>ดาวน์ {baht(downPayment)} · ผ่อน {baht(monthly)} × {months} เดือน</p>
+          <p className="mt-1 text-base font-bold">รวมเงินดาวน์และค่างวด <b>{baht(total)}</b></p>
+        </div>}
         <ServiceRequestForm initialServices={["INSTALLMENT"]} lockedServices={["INSTALLMENT"]} presetInstallment={product} />
       </div>
-    </div>,
+    </dialog>,
     document.body,
   );
 }

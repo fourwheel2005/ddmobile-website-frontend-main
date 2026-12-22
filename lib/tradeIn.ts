@@ -195,25 +195,33 @@ export const problemsLabel = (problems: string[]): string =>
   problems.includes(PROBLEM_NONE) ? "ไม่มีปัญหา" : problems.map((p) => labelOf(PROBLEMS, p)).join(", ") || "-";
 
 /** ส่วนข้อมูลเครื่อง (ขายเครื่อง / ผ่อนบอลลูน) — คืน error แรกที่เจอ (null = ผ่าน) · server ตรวจซ้ำด้วย whitelist */
-export function validateDevice(f: TradeInForm): string | null {
-  if (!f.model.trim()) return "กรุณากรอกรุ่นเครื่อง";
-  if (!f.storage) return "กรุณาเลือกความจุ";
-  if (!f.region) return "กรุณาเลือกเวอร์ชันเครื่อง (TH/ZP/อื่นๆ)";
-  if (!f.battery) return "กรุณาเลือกสุขภาพแบตเตอรี่";
-  if (!f.accessories) return "กรุณาเลือกอุปกรณ์เสริมที่มี";
-  if (!f.warranty) return "กรุณาเลือกสถานะประกัน";
-  if (!f.body) return "กรุณาเลือกสภาพรอบเครื่อง";
-  if (!f.screen) return "กรุณาเลือกสภาพหน้าจอ";
-  if (f.problems.length === 0) return "กรุณาเลือกปัญหาตัวเครื่อง (ถ้าไม่มีให้เลือก \"ไม่มีปัญหา\")";
+export function deviceIssue(f: TradeInForm) {
+  if (!f.model.trim()) return { field: "model", message: "กรุณากรอกรุ่นเครื่อง" } as const;
+  if (!f.storage) return { field: "storage", message: "กรุณาเลือกความจุ" } as const;
+  if (!f.region) return { field: "region", message: "กรุณาเลือกเวอร์ชันเครื่อง (TH/ZP/อื่นๆ)" } as const;
+  if (!f.battery) return { field: "battery", message: "กรุณาเลือกสุขภาพแบตเตอรี่" } as const;
+  if (!f.accessories) return { field: "accessories", message: "กรุณาเลือกอุปกรณ์เสริมที่มี" } as const;
+  if (!f.warranty) return { field: "warranty", message: "กรุณาเลือกสถานะประกัน" } as const;
+  if (!f.body) return { field: "body", message: "กรุณาเลือกสภาพรอบเครื่อง" } as const;
+  if (!f.screen) return { field: "screen", message: "กรุณาเลือกสภาพหน้าจอ" } as const;
+  if (f.problems.length === 0) return { field: "problems", message: "กรุณาเลือกปัญหาตัวเครื่อง (ถ้าไม่มีให้เลือก \"ไม่มีปัญหา\")" } as const;
   return null;
 }
 
+export function validateDevice(f: TradeInForm): string | null {
+  return deviceIssue(f)?.message ?? null;
+}
+
 /** ส่วนผู้ติดต่อ (ทุกบริการ) */
-export function validateContact(f: Pick<TradeInForm, "name" | "tel" | "province" | "zipcode">): string | null {
-  if (!f.name.trim()) return "กรุณากรอกชื่อ-นามสกุล";
-  if (!/^0\d{1,2}[-\s]?\d{3}[-\s]?\d{3,4}$/.test(f.tel.trim())) return "กรุณากรอกเบอร์โทรให้ถูกต้อง";
-  if (!f.province.trim() || !/^\d{5}$/.test(f.zipcode.trim())) return "กรุณาเลือกตำบล/อำเภอ/จังหวัด/รหัสไปรษณีย์ จากช่องค้นหาที่อยู่";
+export function contactIssue(f: Pick<TradeInForm, "name" | "tel" | "province" | "zipcode">) {
+  if (!f.name.trim()) return { field: "name", message: "กรุณากรอกชื่อ-นามสกุล" } as const;
+  if (!/^0\d{1,2}[-\s]?\d{3}[-\s]?\d{3,4}$/.test(f.tel.trim())) return { field: "tel", message: "กรุณากรอกเบอร์โทรให้ถูกต้อง" } as const;
+  if (!f.province.trim() || !/^\d{5}$/.test(f.zipcode.trim())) return { field: "address", message: "กรุณาเลือกตำบล/อำเภอ/จังหวัด/รหัสไปรษณีย์ จากช่องค้นหาที่อยู่" } as const;
   return null;
+}
+
+export function validateContact(f: Pick<TradeInForm, "name" | "tel" | "province" | "zipcode">): string | null {
+  return contactIssue(f)?.message ?? null;
 }
 
 /** บรรทัดข้อมูลเครื่อง (ใช้ร่วมกับข้อความฟอร์มเลือกบริการ) */

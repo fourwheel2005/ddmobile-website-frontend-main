@@ -7,7 +7,7 @@ import Image from 'next/image';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   ShoppingCart, User, UserRound, LogOut, FileText, LayoutDashboard,
-  Home, Smartphone, CreditCard, Phone, ChevronDown, Banknote, HandCoins
+  Home, Smartphone, CreditCard, Phone, ChevronDown, Banknote, HandCoins, Search, Heart, Star, Menu, X, MessageCircle, ChevronRight
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '@/lib/api';
@@ -18,6 +18,12 @@ import { SERVICES } from '@/lib/services';
 import { clearSession, syncSessionCookie } from '@/lib/session';
 import { WEB_CHECKOUT } from '@/lib/commerce';
 import { hasAdminAccess } from '@/lib/roles';
+
+import { LINE_URL } from "@/lib/contact";
+import { useSavedProducts } from "@/lib/useSavedProducts";
+import ProductPicker from "./store/ProductPicker";
+import StoreDialog from "./store/StoreDialog";
+import styles from "./store/StorefrontNav.module.css";
 
 interface UserData {
   email: string;
@@ -30,6 +36,9 @@ export default function Navbar() {
   const { count, clear } = useCart();
   const [userData, setUserData] = useState<UserData | null>(null);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
+  const { ids } = useSavedProducts();
+  const [panel, setPanel] = useState<"search" | "saved" | "menu" | null>(null);
+  const close = () => { setPanel(null); setIsProfileOpen(false); };
   const profileRef = useRef<HTMLDivElement>(null);
 
   // ปิดเมนูบัญชีเมื่อคลิกนอก/กด Esc (a11y — เดิมปิดได้แค่กดปุ่มซ้ำ)
@@ -47,7 +56,9 @@ export default function Navbar() {
   useEffect(() => {
     const checkAuthStatus = () => {
       syncSessionCookie();   // ล็อกอินค้างไว้ก่อนมีกำแพงสมาชิก → ได้ cookie โดยไม่ต้องล็อกอินใหม่
-      const storedUser = localStorage.getItem('user');
+      let storedUser: string | null;
+      try { storedUser = localStorage.getItem("user"); }
+      catch { setUserData(null); return; }
       if (!storedUser) { setUserData(null); return; }
       try {
         setUserData(JSON.parse(storedUser));
@@ -73,60 +84,116 @@ export default function Navbar() {
     window.location.href = "/";
   };
 
+  useEffect(() => {
+    const shortcut = (event: KeyboardEvent) => {
+      if (event.key !== "/" || event.metaKey || event.ctrlKey || event.altKey || event.defaultPrevented ||
+          document.querySelector('dialog[open], [role="dialog"]') ||
+          (event.target instanceof HTMLElement && (event.target.isContentEditable || event.target.closest("input,select,textarea")))) return;
+      const trigger = document.getElementById("storefront-search");
+      if (!trigger) return;
+      event.preventDefault();
+      trigger.focus();
+      trigger.click();
+    };
+    const onBack = () => close();
+    document.addEventListener("keydown", shortcut);
+    window.addEventListener("popstate", onBack);
+    return () => {
+      document.removeEventListener("keydown", shortcut);
+      window.removeEventListener("popstate", onBack);
+    };
+  }, []);
+
+  // Safari does not focus buttons on pointer clicks. Give the modal a return target.
+  const showPanel = (button: HTMLButtonElement, next: NonNullable<typeof panel>) => {
+    button.focus({ preventScroll: true });
+    setIsProfileOpen(false);
+    setPanel(next);
+  };
+
+  const openSearch = (button: HTMLButtonElement) => {
+    const input = document.getElementById("catalog-search");
+    if (input) {
+      input.focus({ preventScroll: true });
+      input.scrollIntoView({ block: "center" });
+    } else {
+      showPanel(button, "search");
+    }
+  };
+
   // หลังบ้าน = app shell ของตัวเอง · หน้า Landing ยิงแอด + หน้าประกาศค่างวด = หน้าเดี่ยวไม่มีเมนู (lib/chromeless)
   if (pathname.startsWith('/admin') || isChromelessPath(pathname)) return null;
 
   const navLinks = [
-    { name: 'หน้าหลัก', href: '/', icon: Home },
-    { name: 'สินค้าทั้งหมด', href: '/products', icon: Smartphone },
-    { name: 'ผ่อนสินค้า', href: '/installments', icon: CreditCard },
+    { name: 'หน้าหลัก', href: '/', icon: Home, dock: "หน้าหลัก" },
+    { name: 'สินค้าทั้งหมด', href: '/products', icon: Smartphone, dock: "สินค้า" },
+    { name: 'ผ่อนสินค้า', href: '/installments', icon: CreditCard, dock: "วิธีผ่อน" },
     { name: SERVICES.SELL.navLabel, href: SERVICES.SELL.href, icon: HandCoins },
     { name: SERVICES.BALLOON.navLabel, full: SERVICES.BALLOON.label, tiny: 'ผ่อนบอลลูน', href: SERVICES.BALLOON.href, icon: Banknote },
-    { name: 'ติดต่อเรา', href: '/contact', icon: Phone },
+    { name: 'รีวิวลูกค้า', href: '/reviews', icon: Star, dock: "รีวิว" },
+    { name: 'ติดต่อเรา', href: '/contact', icon: Phone, dock: "ติดต่อ" },
   ];
 
   const isActive = (href: string) =>
-    href === '/' ? pathname === '/' : pathname.startsWith(href);
+    pathname === href || (href !== '/' && pathname.startsWith(href + '/'));
+
+  const accountLinks = userData && <>
+    <div className="border-b border-border-subtle px-4 py-3">
+      <p className="text-xs text-text-muted">เข้าสู่ระบบในชื่อ</p>
+      <p className="truncate text-sm font-semibold text-text-heading">{userData.name || "ลูกค้าทั่วไป"}</p>
+      <p className="truncate text-xs text-text-muted">{userData.email}</p>
+    </div>
+    {hasAdminAccess(userData.role) && (
+      <Link href="/admin" onClick={close} className="flex items-center gap-3 px-4 py-3 text-sm font-medium text-text-body transition-colors hover:bg-bg-subtle lg:hidden">
+        <LayoutDashboard size={16} className="text-yellow-hover" /> หลังบ้าน
+      </Link>
+    )}
+    {userData.role === "ROLE_EMPLOYEE" && (
+      <Link href="/employee" onClick={close} className="flex items-center gap-3 px-4 py-3 text-sm font-medium text-text-body transition-colors hover:bg-bg-subtle lg:hidden">
+        <LayoutDashboard size={16} className="text-yellow-hover" /> งานของฉัน
+      </Link>
+    )}
+    <Link href="/profile" onClick={close} className="flex items-center gap-3 px-4 py-3 text-sm font-medium text-text-body transition-colors hover:bg-bg-subtle">
+      <UserRound size={16} /> โปรไฟล์ของฉัน
+    </Link>
+    <Link href="/orders" onClick={close} className="flex items-center gap-3 px-4 py-3 text-sm font-medium text-text-body transition-colors hover:bg-bg-subtle">
+      <FileText size={16} /> คำสั่งซื้อของฉัน
+    </Link>
+    <button onClick={handleLogout} className="flex w-full items-center gap-3 border-t border-border-subtle px-4 py-3 text-left text-sm font-medium text-error-text transition-colors hover:bg-error-bg">
+      <LogOut size={16} /> ออกจากระบบ
+    </button>
+  </>;
 
   return (
     <>
       {/* ป๊อปอัพคัดกรองบริการที่สนใจ (เข้าครั้งแรกสุด) */}
       <IntentGate />
 
-      {/* ===================== TOP BAR ===================== */}
-      <nav className="sticky top-0 z-[100] border-b border-border-default bg-white/95 backdrop-blur-sm">
-        <div className="container-dd flex h-16 items-center justify-between">
-          {/* Logo */}
-          <Link href="/" className="flex items-center gap-2">
-            <Image src="/images/logo.png" alt="DDMOBILE Logo" width={40} height={40} className="h-9 w-auto object-contain" />
+      <header className={styles.header} data-storefront>
+        <div className={styles.bar}>
+          <Link href="/" className={styles.logo} aria-label="DD Mobile หน้าหลัก">
+            <Image src="/images/logo.png" alt="" width={40} height={40} />
             <span className="logo-dd">DD<span className="text-yellow-hover">MOBILE</span></span>
           </Link>
-
-          {/* Desktop center links */}
-          <div className="desktop-nav hidden items-center gap-3 md:flex lg:gap-5 xl:gap-7">
-            {navLinks.map((link) => (
-              <Link key={link.name} href={link.href} title={link.full} aria-current={isActive(link.href) ? 'page' : undefined} className={`nav-link whitespace-nowrap ${isActive(link.href) ? 'active' : ''}`}>
-                {/* ชื่อยาวย่อตามความกว้างจอ (md สั้นสุด → xl ชื่อเต็ม) กันเมนู 6 รายการล้นแถว */}
-                {link.full ? (
-                  <>
-                    <span className="lg:hidden">{link.tiny}</span>
-                    <span className="hidden lg:inline xl:hidden">{link.name}</span>
-                    <span className="hidden xl:inline">{link.full}</span>
-                  </>
-                ) : link.name}
-              </Link>
-            ))}
-          </div>
-
-          {/* Account zone */}
-          <div className="flex items-center gap-2 sm:gap-3">
+          <button id="storefront-search" data-catalog={pathname === "/products" || undefined} type="button" aria-label="ค้นหาสินค้า" className={styles.search} onClick={event => openSearch(event.currentTarget)}>
+            <Search size={21} aria-hidden /><span>ค้นหา iPhone รุ่น สี หรือความจุ</span><kbd>/</kbd>
+          </button>
+          <a className={styles.line} href={LINE_URL} target="_blank" rel="noopener noreferrer" aria-label="ทัก LINE">
+            <MessageCircle size={21} fill="#ffd400" aria-hidden /> <span>ทัก LINE</span>
+          </a>
+          <button type="button" className={styles.icon} onClick={event => showPanel(event.currentTarget, "saved")}
+            aria-label={`รายการที่ถูกใจ ${ids.length} รายการ`} aria-haspopup="dialog">
+            <Heart size={22} aria-hidden />
+            {ids.length > 0 && <span className={styles.counter}>{ids.length}</span>}
+          </button>
+          <div className={styles.actions}>
             {hasAdminAccess(userData?.role) && (
-              <Link href="/admin" className="btn-ghost hidden md:inline-flex">
+              <Link href="/admin" className="btn-ghost hidden lg:inline-flex">
                 <LayoutDashboard size={16} className="text-yellow-hover" /> หลังบ้าน
               </Link>
             )}
             {userData?.role === "ROLE_EMPLOYEE" && (
-              <Link href="/employee" className="btn-ghost hidden md:inline-flex">
+              <Link href="/employee" className="btn-ghost hidden lg:inline-flex">
                 <LayoutDashboard size={16} className="text-yellow-hover" /> งานของฉัน
               </Link>
             )}
@@ -144,7 +211,7 @@ export default function Navbar() {
             )}
 
             {userData ? (
-              <div className="relative" ref={profileRef}>
+              <div className="relative hidden md:block" ref={profileRef}>
                 <button
                   onClick={() => setIsProfileOpen(!isProfileOpen)}
                   aria-label="เมนูบัญชีผู้ใช้"
@@ -166,67 +233,68 @@ export default function Navbar() {
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: 8 }}
                       transition={{ duration: 0.15 }}
-                      className="absolute right-0 mt-2 w-60 overflow-hidden rounded-2xl border border-border-default bg-white py-2 shadow-[var(--shadow-hover)]"
+                      className="absolute right-0 z-10 mt-2 w-60 overflow-hidden rounded-2xl border border-border-default bg-white py-2 shadow-[var(--shadow-hover)]"
                     >
-                      <div className="border-b border-border-subtle px-4 py-3">
-                        <p className="text-xs text-text-muted">เข้าสู่ระบบในชื่อ</p>
-                        <p className="truncate text-sm font-semibold text-text-heading">{userData.name || "ลูกค้าทั่วไป"}</p>
-                        <p className="truncate text-xs text-text-muted">{userData.email}</p>
-                      </div>
-                      {hasAdminAccess(userData.role) && (
-                        <Link href="/admin" onClick={() => setIsProfileOpen(false)} className="flex items-center gap-3 px-4 py-3 text-sm font-medium text-text-body transition-colors hover:bg-bg-subtle md:hidden">
-                          <LayoutDashboard size={16} className="text-yellow-hover" /> หลังบ้าน
-                        </Link>
-                      )}
-                      {userData.role === "ROLE_EMPLOYEE" && (
-                        <Link href="/employee" onClick={() => setIsProfileOpen(false)} className="flex items-center gap-3 px-4 py-3 text-sm font-medium text-text-body transition-colors hover:bg-bg-subtle md:hidden">
-                          <LayoutDashboard size={16} className="text-yellow-hover" /> งานของฉัน
-                        </Link>
-                      )}
-                      <Link href="/profile" onClick={() => setIsProfileOpen(false)} className="flex items-center gap-3 px-4 py-3 text-sm font-medium text-text-body transition-colors hover:bg-bg-subtle">
-                        <UserRound size={16} /> โปรไฟล์ของฉัน
-                      </Link>
-                      <Link href="/orders" onClick={() => setIsProfileOpen(false)} className="flex items-center gap-3 px-4 py-3 text-sm font-medium text-text-body transition-colors hover:bg-bg-subtle">
-                        <FileText size={16} /> คำสั่งซื้อของฉัน
-                      </Link>
-                      <button onClick={handleLogout} className="flex w-full items-center gap-3 border-t border-border-subtle px-4 py-3 text-left text-sm font-medium text-error-text transition-colors hover:bg-error-bg">
-                        <LogOut size={16} /> ออกจากระบบ
-                      </button>
+                      {accountLinks}
                     </motion.div>
                   )}
                 </AnimatePresence>
               </div>
             ) : (
-              <Link href="/login" aria-label="เข้าสู่ระบบ" className="btn-primary px-3 sm:px-6">
+              <Link href="/login" aria-label="เข้าสู่ระบบ" className={styles.login}>
                 <User size={16} /> <span className="hidden sm:inline">เข้าสู่ระบบ</span>
               </Link>
             )}
           </div>
+          <button type="button" className={styles.menuToggle} onClick={event => showPanel(event.currentTarget, "menu")}
+            aria-label="เปิดเมนู" aria-haspopup="dialog" aria-expanded={panel === "menu"}>
+            <Menu aria-hidden />
+          </button>
         </div>
-      </nav>
+        <nav className={styles.categories} aria-label="หมวดหมู่หลัก">
+          <div>
+            {navLinks.map(link => (
+              <Link key={link.href} href={link.href} title={link.full}
+                aria-current={isActive(link.href) ? "page" : undefined}>
+                {link.tiny ?? link.name}
+              </Link>
+            ))}
+          </div>
+        </nav>
+      </header>
 
-      {/* ===================== MOBILE BOTTOM NAV ===================== */}
-      <div className="mobile-nav items-center justify-around">
-        {navLinks.map((link) => {
-          const Icon = link.icon;
-          const active = isActive(link.href);
-          return (
-            <Link
-              key={link.name}
-              href={link.href}
-              aria-label={link.name}
-              aria-current={active ? 'page' : undefined}
-              className={`flex h-full min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-0.5 font-medium transition-colors ${
-                active ? 'text-yellow-text' : 'text-text-muted'
-              }`}
-            >
-              <Icon size={20} className={`flex-shrink-0 ${active ? 'text-yellow-text' : ''}`} />
-              {/* ชื่อยาว (ผ่อนบอลลูน (แลกเงิน)) → ตัด 2 บรรทัด กัน overflow แนวนอนบนจอเล็ก */}
-              <span className="line-clamp-2 w-full text-center text-[10px] leading-tight [overflow-wrap:anywhere]">{link.name}</span>
-            </Link>
-          );
-        })}
-      </div>
+      <nav className={`mobile-nav ${styles.dock}`} aria-label="ทางลัดมือถือ">
+        {navLinks.filter(link => link.dock).map(link => (
+          <Link key={link.href} href={link.href} aria-label={link.name}
+            aria-current={isActive(link.href) ? "page" : undefined}>
+            <link.icon size={21} aria-hidden />
+            {link.dock}
+          </Link>
+        ))}
+      </nav>
+      {panel === "menu" && (
+        <StoreDialog titleId="store-menu" onDismiss={close}>
+          <div className={styles.heading}>
+            <h2 id="store-menu">เมนู</h2>
+            <button className={styles.icon} onClick={close} aria-label="ปิด"><X /></button>
+          </div>
+          <nav className={styles.menuList} aria-label="หมวดหมู่ทั้งหมด">
+            {navLinks.map(link => (
+              <Link key={link.href} href={link.href} onClick={close}
+                aria-current={isActive(link.href) ? "page" : undefined}>
+                <link.icon size={19} /> {link.full ?? link.name} <ChevronRight size={16} />
+              </Link>
+            ))}
+            <a href={LINE_URL} target="_blank" rel="noopener noreferrer" onClick={close}>
+              <MessageCircle size={19} /> ทัก LINE <ChevronRight size={16} />
+            </a>
+          </nav>
+          {accountLinks || <Link href="/login" className="btn-primary mt-4 w-full" onClick={close}>
+            <User size={18} /> เข้าสู่ระบบ
+          </Link>}
+        </StoreDialog>
+      )}
+      {(panel === "search" || panel === "saved") && <ProductPicker mode={panel} close={close} />}
     </>
   );
 }

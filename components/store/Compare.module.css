@@ -1,0 +1,72 @@
+.bar, .page { font-family: var(--font-display); color: #191919; --line: #e2e4e7 }
+.bar {
+  position: fixed; inset: auto 0 0; z-index: 91; border-top: 1px solid var(--line); background: #fff;
+  box-shadow: 0 -5px 24px #1317200d;
+}
+.bar > div, .bar ul, .bar li button, .back, .title, .title h1, .notice, .go, .tableWrap button { display: flex; align-items: center }
+.bar > div { width: min(1280px,94%); margin-inline: auto; gap: 16px; min-height: 78px }
+.bar ul { gap: 8px; flex: 1; min-width: 0 }
+.bar li { min-width: 0 }
+.bar li button { padding: 4px 10px 4px 6px; gap: 8px; border: 1px solid var(--line); border-radius: 10px; min-height: 46px; font-size: 14px; font-weight: 550; width: 100% }
+.bar button:hover { border-color: #ccb000 }
+.bar li span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
+.bar li svg { flex: none }
+.bar img { width: 32px; height: 36px; object-fit: contain }
+.clear, .back { font-size: 14px; font-weight: 550; min-height: 44px; white-space: nowrap }
+.clear:hover, .back:hover, .tableWrap button:hover { text-decoration: underline }
+.go { display: inline-flex; justify-content: center; font-size: 15px; font-weight: 700; border-radius: 10px; min-height: 44px; padding: 6px 18px; color: #191919; background: #ffd400 }
+.go:hover { background: #ffc900 }
+.go:disabled { background: #edeff1; color: #575d64; opacity: 1; cursor: not-allowed }
+.page { min-height: 100vh; background: #f5f6f7 }
+.wrap { width: min(1160px,94%); margin: auto; padding: 18px 0 54px }
+.back { gap: 8px; color: #525965 }
+.title, .notice { justify-content: space-between; gap: 10px; margin: 12px 0 22px }
+.title h1 { font-size: clamp(24px,3.2vw,40px); font-weight: 800; letter-spacing: -.03em; gap: 12px }
+.title svg { background: #ffd400; padding: 8px; border-radius: 12px; box-sizing: content-box }
+.notice { padding: 10px 16px; background: #fff6c1; border-radius: 12px }
+.notice a { text-decoration: underline; white-space: nowrap }
+.hint { display: none }
+.empty { background: white; border-radius: 16px; padding: 60px 16px; display: grid; justify-items: center; gap: 15px; text-align: center }
+.empty h2 { font-size: 22px }
+.tableWrap { border: 1px solid var(--line); border-radius: 16px; overflow-x: auto; background: white }
+.tableWrap table { border-spacing: 0; border-collapse: separate; width: 100%; text-align: center; font-size: 16px }
+.tableWrap :is(th, td) { padding: 14px; min-width: 180px; overflow-wrap: anywhere }
+.tableWrap tr > :first-child { position: sticky; left: 0; z-index: 1; width: 180px; text-align: left; background: #fafafb; font-weight: 600 }
+.tableWrap tr > :not(:first-child) { border-left: 1px solid var(--line) }
+.tableWrap tbody :is(th,td) { border-top: 1px solid var(--line) }
+.tableWrap thead th { font-size: 19px; vertical-align: bottom; line-height: 1.35 }
+.tableWrap thead a { display: grid; justify-items: center; gap: 10px }
+.tableWrap thead img { object-fit: contain; height: 130px; width: 130px }
+.tableWrap button { margin: 4px auto 0; justify-content: center; gap: 4px; font-size: 14px; font-weight: 500; color: #555d68; min-height: 36px }
+.tableWrap tbody tr:first-child td { font-size: 20px }
+.monthly { background: #ffef9e; border-radius: 6px; padding: 3px 6px; display: inline-block }
+@media (max-width: 767px) {
+  .bar { bottom: calc(64px + env(safe-area-inset-bottom)) }
+  .bar > div { gap: 6px; min-height: 66px }
+  .bar .symbol, .bar li span { display: none }
+  .bar ul { gap: 3px }
+  .bar li button { position: relative; justify-content: center; padding: 0; min-width: 43px }
+  .bar li button svg:last-child { position: absolute; top: -4px; right: -2px; background: #191919; color: white; border-radius: 50%; padding: 1px }
+  .go { font-size: 13px; padding-inline: 9px; white-space: nowrap }
+  .clear { font-size: 13px }
+  .title h1 { gap: 7px }
+  .title svg { width: 19px; height: 19px; padding: 6px }
+  .tableWrap table { font-size: 14px }
+  .tableWrap :is(th,td) { padding: 10px 5px; min-width: 112px }
+  .tableWrap tr > :first-child { min-width: 80px; width: 80px; font-size: 13px }
+  .tableWrap thead th { font-size: 15px }
+  .tableWrap thead img { width: 82px; height: 86px }
+  .tableWrap button { font-size: 13px; min-height: 44px }
+  .tableWrap tbody tr:first-child td { font-size: 17px }
+  .monthly { font-size: 13px; padding: 3px }
+}
+@media (max-width: 458px) {
+  .hint { display: block; color: #525965; font-size: 14px; margin-bottom: 10px }
+}
+@media (max-width: 359px) {
+  .bar > div { width: calc(100% - 12px); gap: 4px }
+  .bar .go { font-size: 12px; padding-inline: 5px }
+  .tableWrap :is(th,td) { min-width: 105px }
+  .tableWrap .go { padding-inline: 5px }
+  .title h1 { font-size: 21px }
+}

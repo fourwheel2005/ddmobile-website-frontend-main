@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
-  norm, kindOf, itemStorages, withinEditDistance,
+  norm, kindOf, itemStorages, withinEditDistance, catalogSuggestions,
   relevanceScore, matchesFilters, searchProducts, deriveFacets,
   emptyFilters, hasActiveFilters,
   type SearchableItem, type ProductFilters,
@@ -261,5 +261,30 @@ describe("hasActiveFilters", () => {
     expect(hasActiveFilters(withFilters({ storages: ["128GB"] }))).toBe(true);
     expect(hasActiveFilters(withFilters({ battery: "gte90" }))).toBe(true);
     expect(hasActiveFilters(withFilters({ query: "x" }))).toBe(true);
+  });
+});
+
+describe("catalog B", () => {
+  const rowA = make({ id: "A", productName: "iPhone 16", storage: "128GB", grade: "A", avgBatteryHealth: 94, minPrice: 21900 });
+  const rowB = make({ id: "B", productName: "iPhone 16", storage: "256GB", grade: "B", avgBatteryHealth: 79, minPrice: 20900 });
+  const rows = [rowA, rowB];
+  it("applies an inclusive price cap with grade, model, battery and multiple storage options", () => {
+    const filter = withFilters({ query: "iPhone 16", model: "iPhone 16", grade: "A",
+      storages: ["128GB", "256GB"], battery: "gte90", maxPrice: 21900 });
+    const run = (patch: Partial<ProductFilters>) => searchProducts(rows, { ...filter, ...patch }, "SECOND_HAND", "model-asc");
+    expect(run({})).toEqual([rowA]);
+    expect(run({ maxPrice: 21899 })).toEqual([]);
+    expect(run({ grade: "", battery: "all" })).toEqual(rows);
+    expect(run({ grade: "B", battery: "lt80" })).toEqual([rowB]);
+  });
+  it("suggests up to six matches, prioritising filtered results without losing other categories", () => {
+    const other = Array.from({ length: 8 }, (_, i) => make({ id: String(i), productName: "iPhone 16", condition: "NEW" }));
+    expect(catalogSuggestions([...other, ...rows], [rowA], "ไอโฟน16").map(it => it.id))
+      .toEqual(["A", "0", "1", "2", "3", "4"]);
+    const pro = make({ productName: "iPhone 17 Pro Max" });
+    expect(catalogSuggestions([pro], [], "ไอโฟน17promax")).toEqual([pro]);
+    expect(catalogSuggestions(rows, [], "256GB")).toEqual([rowB]);
+    expect(catalogSuggestions(rows, rows, " ")).toEqual([]);
+    expect(catalogSuggestions(rows, [], "zzz")).toEqual([]);
   });
 });

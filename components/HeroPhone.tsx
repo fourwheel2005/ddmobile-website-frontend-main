@@ -177,9 +177,6 @@ export default function HeroPhone() {
   const [drawn, setDrawn] = useState(false);
   const drawnIndex = useRef(-1);
   const tween = useRef<AnimationPlaybackControls | null>(null);
-  /** ภาพนิ่งท่ากาง (LCP, preload มากับ HTML) — เอา URL เดียวกันมาเป็นเฟรมกาง จะได้ไม่โหลดไฟล์ซ้ำ */
-  const staticImgRef = useRef<HTMLImageElement>(null);
-
   const draw = useCallback((force = false) => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -224,9 +221,7 @@ export default function HeroPhone() {
         const n = queue[next++];
         const img = new window.Image();
         img.decoding = "async";
-        // เฟรมกาง = ไฟล์เดียวกับภาพนิ่งที่ preload ไว้แล้ว (URL ตรงตัว รวม ?dpl=) → ได้จาก cache ทันที ไม่โหลดซ้ำ
-        const preloaded = n === VIEW_FRAME.open ? staticImgRef.current?.currentSrc : "";
-        img.src = preloaded || frameSrc(n, size);
+        img.src = frameSrc(n, size);
         try { await img.decode(); } catch { continue; }   // เฟรมไหนพังข้ามไป — ใช้เฟรมใกล้เคียงแทน
         if (cancelled) return;
         images.current[n] = img;
@@ -393,7 +388,7 @@ export default function HeroPhone() {
 
       <motion.div
         ref={stageRef}
-        className="relative z-10 -mt-1 aspect-[1100/932] sm:-mb-[9%] w-[min(92vw,440px)] cursor-grab select-none outline-none [touch-action:pan-y] active:cursor-grabbing focus-visible:rounded-[2rem] focus-visible:ring-2 focus-visible:ring-yellow focus-visible:ring-offset-4 md:w-[min(100%,500px)]"
+        className="relative z-10 -mt-1 aspect-[1100/932] sm:-mb-[9%] w-[min(96%,440px)] cursor-grab select-none outline-none [touch-action:pan-y] active:cursor-grabbing focus-visible:rounded-[2rem] focus-visible:ring-2 focus-visible:ring-yellow focus-visible:ring-offset-4 md:w-[min(96%,500px)]"
         style={{ rotateX, rotateY, transformStyle: "preserve-3d" }}
         role="group"
         tabIndex={0}
@@ -412,11 +407,10 @@ export default function HeroPhone() {
           animate={animated ? { y: [0, -8, 0] } : { y: 0 }}
           transition={animated ? { duration: 6, repeat: Infinity, ease: "easeInOut" } : { duration: 0.4 }}
         >
-          {/* ภาพนิ่งท่ากาง (LCP) — ระหว่างรอเฟรมแรกขึ้น canvas · intro เริ่มจากด้านหลังจึงไม่โชว์ภาพนี้ */}
+          {/* ใช้ภาพเดียวกับสไลด์ Duo — ระหว่างรอเฟรมแรกขึ้น canvas · intro เริ่มจากด้านหลังจึงไม่โชว์ภาพนี้ */}
           {!drawn && phase !== "intro" && (
             <Image
-              ref={staticImgRef}
-              src={frameSrc(VIEW_FRAME.open, 1100)}
+              src={frameSrc(VIEW_FRAME.open, 640)}
               alt=""
               fill
               priority
@@ -446,6 +440,15 @@ export default function HeroPhone() {
 
       <ChipRow chips={CHIPS.slice(2, 4)} offset={2} show={chipsShown} intro={intro} reduceMotion={reduceMotion} />
 
+      <div role="group" aria-label="มุมมอง iPhone Duo" className="relative z-20 mt-3 flex flex-wrap justify-center gap-1.5">
+        {VIEWS.map((angle, i) => (
+          <button type="button" key={angle} aria-pressed={phase === "idle" && view === angle}
+            onClick={() => goTo(angle)}
+            className="min-h-11 rounded-xl bg-bg-subtle px-3 text-sm font-semibold aria-pressed:bg-yellow">
+            {["ด้านหลัง", "พับ", "กาง"][i]}
+          </button>
+        ))}
+      </div>
       <span className="sr-only" aria-live="polite">
         กำลังแสดง{view === "back" ? "ด้านหลัง" : view === "folded" ? "เครื่องตอนพับ" : "เครื่องตอนกาง"}
       </span>

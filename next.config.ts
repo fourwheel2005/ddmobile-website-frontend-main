@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Keep Next's floating badge off the mobile Home link in development.
+  devIndicators: false,
   images: {
     // รูปสินค้า = รูปถ่ายมือถือ ไม่จำเป็นต้อง generate เกิน 1920px (ลดภาระ optimizer/กัน upscale เว่อร์)
     // เพิ่ม 400 ให้จอเล็ก/การ์ดสินค้าขอ thumbnail 400px ได้ (ตรงกับที่ BFF pre-warm ไว้ ผ่าน stockImageLoader)

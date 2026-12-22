@@ -1,0 +1,91 @@
+.box {
+  margin-top: 16px; border: 1px solid #ecc800; border-radius: 18px; overflow: hidden;
+  color: #191919; background: #fff; font-family: var(--font-display); font-variant-numeric: tabular-nums;
+  container-type: inline-size; overflow-wrap: anywhere;
+}
+.heading, .total { display: flex; align-items: center; gap: 10px; font-weight: 750; font-size: 18px }
+.heading { padding: 12px 18px; background: #ffd400 }
+.content { padding: 18px }
+.stats { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px }
+.stat, .editor { border: 1px solid #dee2e6; border-radius: 15px; padding: 16px }
+.stat > div { flex-wrap: wrap }
+.stat button, .stat span { white-space: normal; line-height: 1.3 }
+.label { font-weight: 600; color: #525965; font-size: 14px }
+.value { color: var(--color-price); font-size: clamp(22px,6.7cqi,32px); font-weight: 800; line-height: 1.25; margin-top: 5px }
+.editor { margin-top: 12px }
+.editor label { font-size: 16px }
+.editor label + span { font-size: 13px; font-weight: 550 }
+.editor:focus-within { border-color: #cfad00 }
+.input { width: 100%; width: round(down, 100%, 1px); min-width: 0; min-height: 48px; padding-inline: 30px 8px; text-align: center; font-weight: 800; font-size: clamp(20px,6cqi,25px); border: 1px solid #b7bdc4; border-radius: 12px }
+.input:focus { outline: 3px solid #ffd40077; border-color: #191919 }
+.input[aria-invalid=true] { border-color: var(--color-price) }
+.quick { display: grid; gap: 8px; margin-top: 12px }
+.quick button { min-height: 52px; gap: 4px }
+.quick button[aria-pressed=true] { background: #fff6c3; border-color: #e2b900; box-shadow: inset 0 0 0 1px #e2b900 }
+.quick button span:first-child { font-size: 12px; color: #525965 }
+.hint { margin-top: 10px; font-size: 13px; text-align: center; color: #525965 }
+.hint[data-error=true] { color: var(--color-price); font-weight: 650 }
+.total { flex-wrap: wrap; justify-content: space-between; padding: 12px 14px; border-radius: 10px; background: #fff5ba; margin-top: 16px; font-size: 16px }
+.total output { font-size: 23px; font-weight: 800; margin-left: auto }
+.summary { text-align: center; padding: 10px 8px; border-radius: 12px; font-weight: 600; background: #fffbe3; margin-top: 10px }
+.summary b { color: var(--color-price); white-space: nowrap }
+@container (max-width: 440px) {
+  .stats { gap: 8px }
+  .stat, .editor, .content, .heading { padding: 12px }
+  .stat button, .stat span { padding-inline: 8px; font-size: 12px }
+  .editor label { font-size: 14px }
+  .editor label + span { font-size: 12px }
+  .quick { gap: 6px }
+  .quick button span:first-child { font-size: 10px }
+  .total { font-size: 14px; padding: 11px; gap: 6px }
+  .total output { font-size: 20px }
+}
+@container (max-width: 325px) {
+  .stat, .content, .editor { padding: 9px }
+  .stat button, .stat span { padding-inline: 5px }
+  .quick { grid-template-columns: repeat(2,1fr) !important }
+  .editor > div:first-child { flex-wrap: wrap }
+  .heading { font-size: 16px }
+  .total output { font-size: 18px }
+}
+
+.preview { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1fr); gap: 24px 5%; align-items: start; width: min(1280px,94%); margin: auto; padding: 24px 0 52px; font-family: var(--font-display); color: #191919 }
+.preview nav, .intro > div, .intro button, .intro a, .cost, .intro strong { display: flex; align-items: center; gap: 10px; flex-wrap: wrap }
+.preview nav { grid-column: 1/-1; font-size: 14px; font-weight: 550; min-height: 32px }
+.preview nav a, .intro p { color: #525965 }
+.intro { position: sticky; top: 150px }
+.intro strong::before { content: ""; background: repeating-linear-gradient(90deg,#ffd400 0 6px, transparent 6px 10px); width: 26px; height: 16px; margin-left: 4px; transform: skew(-25deg) }
+.intro h1 { font-size: clamp(32px,3.3vw,48px); font-weight: 800; line-height: 1.26; letter-spacing: -.03em; margin-top: 16px }
+.intro p { font-size: 18px; margin-block: 16px 24px }
+.intro button, .intro a { min-height: 48px; padding: 10px 16px; font-weight: 700 }
+.intro button { background: #ffd400; border-radius: 11px }
+.intro button:hover { background: #ffca00 }
+.intro a:hover, .preview nav a:hover { text-decoration: underline }
+.selector { background: white; border-radius: 18px; padding: 20px; border: 1px solid #e2e4e7; min-width: 0 }
+.selector label[for="preview-product"] { display: block; margin-bottom: 12px; font-weight: 750; font-size: 22px }
+.selector select { width: 100%; min-height: 46px; padding: 8px 12px; border: 1px solid #acb0b6; border-radius: 10px; text-overflow: ellipsis; font-weight: 550; font-size: 16px }
+.cost { justify-content: space-between; font-weight: 650; margin-top: 14px }
+.cost b { font-size: 28px; font-weight: 800; color: var(--color-price) }
+@media (max-width: 970px) {
+  .preview { grid-template-columns: minmax(0,.65fr) minmax(0,1fr); gap: 18px }
+  .selector { padding: 14px }
+}
+@media (max-width: 767px) {
+  .preview { grid-template-columns: minmax(0,1fr); width: calc(100% - 32px); max-width: 565px; padding-block: 14px 32px }
+  .intro { position: static }
+  .intro h1 { margin-top: 10px }
+  .intro p { font-size: 16px; margin-block: 10px 14px }
+  .intro button, .intro a { padding: 8px; font-size: 14px; gap: 6px }
+  .selector { background: transparent; border: 0; padding: 0 }
+  .selector select { background: white }
+  .selector label[for="preview-product"] { font-size: 18px }
+}
+.manual { margin-top: 22px; border-top: 1px solid #dbdee2; padding-top: 14px; display: flex; align-items: center; gap: 4px 16px; flex-wrap: wrap; font-size: 15px }
+.manual b { color: #525965; font-weight: 500 }
+.manual a { padding: 0; text-decoration: underline; text-decoration-color: #e5bd00; text-decoration-thickness: 2px; text-underline-offset: 5px }
+.next { font-size: 14px; margin-top: 12px; text-align: center; color: #525965 }
+@media(max-width:767px) {
+  .manual { margin-top: 10px; padding-top: 4px; font-size: 14px; column-gap: 8px }
+  .manual a { min-height: 40px }
+}
+@media(max-height:640px) { .intro { position: static } }

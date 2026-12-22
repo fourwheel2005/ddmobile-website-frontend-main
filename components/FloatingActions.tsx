@@ -33,7 +33,7 @@ export default function FloatingActions() {
   if (pathname.startsWith("/admin") || isChromelessPath(pathname)) return null;
 
   return (
-    <div className="fixed right-6 bottom-6 z-[90] hidden flex-col items-end gap-3 md:flex">
+    <div data-floating-actions className="fixed right-6 bottom-6 z-[90] hidden flex-col items-end gap-3 md:flex">
       {showTop && (
         <button
           onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}

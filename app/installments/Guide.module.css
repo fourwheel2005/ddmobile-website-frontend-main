@@ -1,0 +1,46 @@
+.guide { width: min(1280px,94%); margin: auto; font-family: var(--font-display); color: #191919; padding-block: 52px; overflow-wrap: anywhere }
+.guide h2 { font-size: clamp(24px,2.2vw,34px); line-height: 1.35; font-weight: 800; letter-spacing: -.025em }
+.guide > h2 { display: flex; gap: 14px; margin: 46px 0 20px }
+.guide > h2::before { content: ""; width: 9px; height: 1em; background: #ffd400; transform: skew(-17deg); margin: .16em 0 0 5px; flex-shrink: 0 }
+.guide h3 { font-size: 21px; font-weight: 750; margin-bottom: 8px }
+.guide p { color: #525965; line-height: 1.65; max-width: 62ch }
+.guide a { min-height: 44px; display: inline-flex; gap: 8px; align-items: center; font-weight: 700 }
+.guide a:hover { text-decoration: underline }
+.guide svg { flex-shrink: 0 }
+.overview, .actions { display: flex; justify-content: space-between; gap: 20px 38px; align-items: center }
+.overview strong { display: inline-block; background: #fff2a6; padding: 5px 11px; border-radius: 8px; font-size: 14px }
+.overview h2 { margin: 14px 0 8px }
+.rate { display: grid; min-width: 235px; font-weight: 550; border-left: 1px solid #dbdee2; padding-left: 30px }
+.rate b { font-size: 38px; color: var(--color-price); font-weight: 800; line-height: 1.3 }
+.rate a { font-size: 14px }
+.benefits, .steps, .requirements { display: grid; gap: 20px }
+.benefits { grid-template-columns: repeat(4,1fr); padding-block: 20px; margin-top: 24px; border-block: 1px solid #e2e4e7; font-weight: 550 }
+.guide ul li, .requirements h3, .steps li div { display: flex; align-items: center; gap: 10px }
+.guide ul li { align-items: flex-start; font-size: 15px }
+.guide ul svg { margin-top: 3px; fill: #ffd400 }
+.steps { grid-template-columns: repeat(3,1fr) }
+.steps li, .requirements { padding: clamp(18px,2.3vw,32px); border-radius: 16px }
+.steps li { background: #f5f6f7 }
+.steps li div { font-size: 14px; font-weight: 650; margin-bottom: 20px }
+.steps svg { background: #ffd400; border-radius: 12px; padding: 10px; width: 46px; height: 46px }
+.requirements { grid-template-columns: repeat(2,1fr); border: 1px solid #dbdee2 }
+.requirements section + section { border-left: 1px solid #dbdee2; padding-left: 32px }
+.requirements ul { display: grid; gap: 12px; margin-top: 16px }
+.actions { background: #ffd400; padding: clamp(20px,3vw,44px); border-radius: 18px; margin-top: 28px }
+.actions p { margin-top: 6px; color: #353123 }
+.actions div:last-child { display: grid; gap: 10px; min-width: min(100%,320px) }
+.actions div:last-child a { min-height: 50px; justify-content: center; background: white; border-radius: 11px; padding: 10px 14px; text-align: center }
+.actions div:last-child a:first-child { background: #191919; color: white }
+@media(max-width:1000px) { .benefits { grid-template-columns: repeat(2,1fr) } }
+@media(max-width:767px) {
+  .guide { width: calc(100% - 32px); max-width: 565px; padding-block: 30px }
+  .guide > h2 { margin: 32px 0 14px }
+  .overview, .actions { flex-direction: column; align-items: stretch; gap: 10px }
+  .rate { border: 0; padding: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px }
+  .rate b { font-size: 28px }
+  .benefits, .steps, .requirements { grid-template-columns: 1fr; gap: 12px }
+  .benefits { margin-top: 10px }
+  .steps li div { margin-bottom: 10px }
+  .requirements section + section { padding: 16px 0 0; border: 0; border-top: 1px solid #dbdee2 }
+  .actions div:last-child a { font-size: 14px; padding-inline: 8px }
+}

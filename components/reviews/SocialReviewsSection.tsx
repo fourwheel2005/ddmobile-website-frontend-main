@@ -3,7 +3,8 @@ import type { CSSProperties } from "react";
 import Link from "next/link";
 import { ArrowRight, ExternalLink, Facebook } from "lucide-react";
 import Reveal from "@/components/Reveal";
-import SocialReviewCard, { useImageLightbox, useReducedMotion, useSocialReviews } from "@/components/reviews/SocialReviewCard";
+import { useReviewViewer } from "./useReviewViewer";
+import SocialReviewCard, { useReducedMotion, useSocialReviews } from "@/components/reviews/SocialReviewCard";
 import { ReviewPhotoStrip, useReviewPhotos } from "@/components/reviews/ReviewPhotos";
 import { HOME_REVIEW_COUNT, sectionSourceUrl, type SocialReview } from "@/lib/socialReviews";
 
@@ -18,7 +19,7 @@ export default function SocialReviewsSection() {
   const { data } = useSocialReviews();
   const photos = useReviewPhotos();
   const reduce = useReducedMotion();
-  const { open, lightbox } = useImageLightbox();
+  const { open, lightbox } = useReviewViewer(photos);
   const count = data?.count ?? 0;
   const photoCount = photos?.length ?? 0;
   if (count === 0 && photoCount === 0) return null;
@@ -33,15 +34,23 @@ export default function SocialReviewsSection() {
       <div className="container-dd">
         <Reveal>
           <div className="mb-8 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
-            <div className="max-w-xl">
+            <div className="max-w-xl border-l-[6px] border-yellow pl-4">
               <p className="section-label">{count > 0 ? "รีวิวจากเพจ Facebook ของร้าน" : "รีวิวจากลูกค้า"}</p>
               <h2 id="social-reviews-title" className="text-2xl font-bold text-text-heading md:text-3xl">
-                ลูกค้า<span className="rounded-lg bg-yellow px-2">แนะนำ</span> DD Mobile
+                เสียงจากลูกค้า <span className="whitespace-nowrap">DD Mobile</span>
               </h2>
               <p className="mt-2 text-sm text-text-muted">
                 {count > 0 ? "ข้อความจริงจากรีวิวบนเพจ Facebook ของร้าน · ย่อชื่อเพื่อความเป็นส่วนตัวของลูกค้า" : "ภาพจริงจากลูกค้าของร้าน"}
                 {count > 0 && photoCount > 0 ? " · พร้อมภาพจากลูกค้าจริง" : ""}
               </p>
+              <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
+                <Link href="/reviews" className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-text-heading px-4 text-sm font-semibold !text-white">
+                  ดูรีวิวทั้งหมด <ArrowRight size={16} />
+                </Link>
+                {photoCount > 0 && <Link href="/reviews#photos" className="inline-flex items-center gap-2 text-sm font-semibold hover:underline">
+                  ดูภาพลูกค้า {photoCount.toLocaleString()} ภาพ <ArrowRight size={16} />
+                </Link>}
+              </div>
             </div>
             {count > 0 && (
               <Link href="/reviews#facebook"
@@ -74,7 +83,7 @@ export default function SocialReviewsSection() {
                 {/* ชุดที่ 2 = สำเนาให้วนต่อเนื่อง — aria-hidden + ปุ่มโฟกัสไม่ได้ (ไม่ถูกอ่าน/โฟกัสซ้ำ) แต่ยังแตะรูปได้ */}
                 {[0, 1].map((copy) => row.map((rv) => (
                   <li key={`${copy}-${rv.id}`} aria-hidden={copy === 1 || undefined} className={`${CARD_W} shrink-0 pr-4`}>
-                    <SocialReviewCard review={rv} clamp onImage={open} className="h-full" copy={copy === 1} />
+                    <SocialReviewCard review={rv} clamp onImage={url => open(url, null, rv.images)} className="h-full" copy={copy === 1} />
                   </li>
                 )))}
               </ul>
@@ -104,12 +113,12 @@ export default function SocialReviewsSection() {
 }
 
 /** แถวเดียวปัดเอง (scroll-snap) — ตั้งลดการเคลื่อนไหว หรือรีวิวยังน้อยจนวนแล้วซ้ำเห็นชัด */
-function SwipeRow({ reviews, onImage }: { reviews: SocialReview[]; onImage: (url: string) => void }) {
+function SwipeRow({ reviews, onImage }: { reviews: SocialReview[]; onImage: ReturnType<typeof useReviewViewer>["open"] }) {
   return (
     <ul className="container-dd flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2 [scrollbar-width:none]">
       {reviews.map((r) => (
         <li key={r.id} className={`${CARD_W} shrink-0 snap-start`}>
-          <SocialReviewCard review={r} clamp onImage={onImage} className="h-full" />
+          <SocialReviewCard review={r} clamp onImage={url => onImage(url, null, r.images)} className="h-full" />
         </li>
       ))}
     </ul>

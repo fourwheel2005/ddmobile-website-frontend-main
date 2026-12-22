@@ -1,8 +1,10 @@
 "use client";
 import { useId, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { baht } from "@/lib/money";
+import { initialChoice, selectedQuote, termQuote, type PlanChoice } from "@/lib/planChoice";
+import styles from "./store/Plan.module.css";
 import { Sparkles, CreditCard, FileText, CheckCircle2, IdCard, ArrowRight, Plus, Minus, ChevronUp, Pencil, TrendingDown } from "lucide-react";
-import { MAX_DOWN_PERCENT, contractTotal, downRange, effectiveDown, monthlyForDown, priceDownCap, quickDowns, stepDown } from "@/lib/installment";
+import { MAX_DOWN_PERCENT, contractTotal, priceDownCap, quickDowns, stepDown } from "@/lib/installment";
 
 /** down = ดาวน์เฉพาะงวดนี้ (ร้านตั้งจาก Stock FIX-200) · null/ไม่มี = ใช้ดาวน์ของแผน */
 export interface InstallmentTerm { months: number; monthly: number; down?: number | null; }
@@ -34,9 +36,6 @@ export function originalQuote(info: InstallmentInfo, planIndex: number, months: 
   return { down: t.down != null ? t.down : plan.down, monthly: t.monthly };
 }
 
-
-import { baht } from "@/lib/money";
-
 /** แผนที่ลูกค้าเลือกตอนกด "ยืนยันผ่อนเครื่องนี้" — ส่งต่อเป็น snapshot ในคำขอผ่อน */
 export interface InstallmentSelection {
   planLabel: string | null;   // ชื่อแผน (+ โปรโมชัน) ถ้ามี
@@ -56,64 +55,41 @@ const fmt = (n: number) => n.toLocaleString("th-TH");
  * ดอกเท่าเดิม ห้ามลด: ส่วนที่ดาวน์เพิ่มหักเฉลี่ยออกจากค่างวด ยอดผ่อนจบไม่น้อยกว่าเดิม (lib/installment.ts#monthlyForDown)
  * · ต้องมีราคาเครื่อง (price) ถึงจะเปิดให้เพิ่มดาวน์ (ใช้หาเพดาน 70%)
  */
-export default function InstallmentBox({ info, price, onConfirm }: {
+export default function InstallmentBox({ info, price, onConfirm, choice, onChange, preview = false }: {
+  choice?: PlanChoice;
+  onChange?: (choice: PlanChoice) => void;
+  preview?: boolean;
   info: InstallmentInfo;
   price?: number | null;
   onConfirm: (sel: InstallmentSelection) => void;
 }) {
-  // แผนผ่อน: ใช้ plans ถ้ามี ไม่งั้น fallback แผนเดียวจาก field เก่า (back-compat)
-  const plans: InstallmentPlanOption[] =
-    info.plans && info.plans.length > 0
-      ? info.plans
-      : [{ label: null, down: info.downPayment, promo: info.note, terms: info.terms ?? [] }];
-
-  const [planSel, setPlanSel] = useState(0);
-  const [sel, setSel] = useState(0);
-  const plan = plans[Math.min(planSel, plans.length - 1)];
-  const terms = plan.terms ?? [];
-  const term = terms[Math.min(sel, Math.max(0, terms.length - 1))];
-  // ดาวน์ของแผน = ดาวน์เฉพาะงวดที่เลือก (ถ้าร้านตั้ง) ไม่งั้นดาวน์ของแผน
-  const baseDownFor = (t: InstallmentTerm | undefined) => (t?.down != null ? t.down : plan.down);
-
-  // ---- เพิ่มดาวน์เอง: desired = ยอดที่ลูกค้าขอ "ตามที่กรอก" (null = ดาวน์ปกติ) ใช้ร่วมทุกงวด/แผน ----
-  // เก็บค่าที่ขอไว้ ไม่ใช่ค่าที่บีบแล้ว — งวดที่ดาวน์ของร้านต่างกัน (เช่น 10 ด. 11,900 · 18 ด. 9,900) ต่างคนต่างบีบเอง
-  // ขอ 10,000 → 10 ด. ได้ 11,900 (ขั้นต่ำ) · สลับไป 18 ด. ได้ 10,000 ตามที่ขอ ไม่ตกกลับไป 9,900
-  const [desired, setDesired] = useState<number | null>(null);
-  const [editing, setEditing] = useState(false);
+  const [local, setLocal] = useState(initialChoice);
+  const active = choice ?? local;
+  const update = onChange ?? setLocal;
+  const { plan: planSel, term: sel, desired } = active;
+  const { plans, plan, terms, term, range, base: baseDown, down, monthly, total } = selectedQuote(info, price, active);
+  const [editing, setEditing] = useState(true);
   const [draft, setDraft] = useState("");          // ข้อความระหว่างพิมพ์ (โฟกัสอยู่) — นอกนั้นช่องโชว์ดาวน์ที่ใช้จริงของงวดนี้
   const [focused, setFocused] = useState(false);
   const inputId = useId();
-  const rangeFor = (t: InstallmentTerm | undefined) => downRange(price, baseDownFor(t), t);
-  /** ดาวน์ + ค่างวดที่ใช้จริงของงวดนั้น (ดาวน์ปกติ = ค่าเดิมของร้านเป๊ะ) */
-  const quoteFor = (t: InstallmentTerm | undefined) => {
-    const base = baseDownFor(t);
-    if (!t || base == null || price == null) return { down: base, monthly: t?.monthly ?? null };
-    const d = effectiveDown(desired, rangeFor(t), base);
-    return { down: d, monthly: monthlyForDown(t.monthly, t.months, base, d) };
-  };
-
-  const baseDown = baseDownFor(term);
-  const original = originalQuote(info, Math.min(planSel, plans.length - 1), term?.months);
-  const range = rangeFor(term);
-  const quote = quoteFor(term);
-  const down = quote.down;
-  const monthly = quote.monthly;
+  const original = originalQuote(info, planSel, term?.months);
+  const quoteFor = (t: InstallmentTerm) => termQuote(plan, t, price, desired);
   const extra = baseDown != null && down != null ? down - baseDown : 0;
   const perMonthSaved = term && monthly != null ? term.monthly - monthly : 0;
-  // ยอดผ่อนจบ (ดาวน์ + ค่างวด × งวด) — ดอกเท่าเดิม จึงเท่าแผนร้าน (หารไม่ลงตัวเกินไม่กี่บาทจากการปัดขึ้น)
-  const total = term && down != null && monthly != null ? contractTotal(down, monthly, term.months) : null;
+  const rounding = term && baseDown != null && total != null
+    ? total - contractTotal(baseDown, term.monthly, term.months) : 0;
 
   const planLabel = (p: InstallmentPlanOption, i: number) =>
     p.label?.trim() || (p.down != null ? `ดาวน์ ${baht(p.down)}` : `แผน ${i + 1}`);
 
-  const pickPlan = (i: number) => { setPlanSel(i); setSel(0); };   // เปลี่ยนแผน → รีเซ็ตงวดเป็นช่วงแรก
+  const pickPlan = (i: number) => update({ ...active, plan: i, term: 0 });   // เปลี่ยนแผน → รีเซ็ตงวดเป็นช่วงแรก
 
   /** ตั้งยอดดาวน์ที่ขอ (ปุ่ม/ช่องกรอก) — null = ดาวน์ปกติ · เกินเพดานเก็บเป็นเพดาน (เพดาน = 70% ของราคา) */
+  const setDesired = (value: number | null) => update({ ...active, desired: value });
   const applyDown = (v: number | null) => {
     if (!range || v == null || !Number.isFinite(v)) { setDesired(null); return; }
     setDesired(Math.min(range.max, Math.max(0, Math.round(v))));
   };
-  const openEditor = () => setEditing(true);
   const typed = Number(draft.replace(/[^\d]/g, ""));
   const draftHint = !range || !focused || draft === "" ? null
     : typed < range.min ? `ดาวน์ขั้นต่ำ ${baht(range.min)}`
@@ -134,13 +110,11 @@ export default function InstallmentBox({ info, price, onConfirm }: {
   };
 
   return (
-    <div id="installment-box" className="mt-5 scroll-mt-24 overflow-hidden rounded-2xl border border-yellow/40 bg-gradient-to-b from-yellow/10 to-white">
-      <div className="flex items-center gap-2 border-b border-yellow/30 bg-yellow/15 px-5 py-3">
-        <CreditCard size={18} className="text-yellow-hover" />
-        <span className="font-bold text-text-heading">ผ่อนผ่านเว็บ — แนบบัตรประชาชน แล้วส่งเข้า LINE</span>
-      </div>
-
-      <div className="p-5">
+    <section id="installment-box" aria-labelledby={`${inputId}-heading`} className={styles.box}>
+      <h2 id={`${inputId}-heading`} className={styles.heading}>
+        <CreditCard size={19} /> {preview ? "คำนวณแผนผ่อนตัวอย่าง" : "คำนวณแผนผ่อน"}
+      </h2>
+      <div className={styles.content}>
         {info.promoName && (
           <div className="mb-4 rounded-xl border border-price/30 bg-price/5 px-3 py-2 text-xs">
             <span className="mr-1.5 inline-flex items-center gap-1 rounded-full bg-price px-2 py-0.5 font-bold text-white">
@@ -163,6 +137,7 @@ export default function InstallmentBox({ info, price, onConfirm }: {
               {plans.map((p, i) => (
                 <button
                   key={i}
+                  aria-pressed={i === planSel}
                   onClick={() => pickPlan(i)}
                   className={`rounded-xl border px-3 py-2 text-sm font-semibold transition ${
                     i === planSel ? "border-yellow bg-yellow/15 ring-2 ring-yellow text-text-heading" : "border-border-default text-text-body hover:border-text-muted"
@@ -176,15 +151,16 @@ export default function InstallmentBox({ info, price, onConfirm }: {
         )}
 
         {/* ดาวน์ | ค่างวด — 2 การ์ดเท่ากัน โครง 3 แถวเหมือนกัน (หัวข้อ · ตัวเลข · บรรทัดรอง) */}
-        <div className="grid grid-cols-2 gap-3">
-          <div className="flex flex-col rounded-2xl border border-border-default bg-white p-3.5 sm:p-4">
-            <p className="text-xs font-medium text-text-muted">เงินดาวน์</p>
-            <p className="mt-1 text-2xl font-bold tabular-nums text-price md:text-3xl">{baht(down)}</p>
+        <div className={styles.stats}>
+          <div className={styles.stat}>
+            <p className={styles.label}>เงินดาวน์</p>
+            <p className={styles.value}>{baht(down)}</p>
             <div className="mt-2 flex min-h-8 items-center">
               {range ? (
                 <button
                   type="button"
-                  onClick={() => (editing ? setEditing(false) : openEditor())}
+                  onClick={() => setEditing(!editing)}
+                  aria-label={editing ? "ย่อช่องกรอกเงินดาวน์" : "แก้ไขเงินดาวน์"}
                   aria-expanded={editing}
                   aria-controls={`${inputId}-panel`}
                   className={`inline-flex min-h-8 items-center gap-1 whitespace-nowrap rounded-full border px-3 text-xs font-semibold transition ${
@@ -194,7 +170,7 @@ export default function InstallmentBox({ info, price, onConfirm }: {
                   }`}
                 >
                   {editing ? <ChevronUp size={13} /> : extra > 0 ? <Pencil size={12} /> : <Plus size={13} />}
-                  {editing ? "เสร็จ" : extra > 0 ? `ปกติ ${baht(baseDown)}` : "เพิ่มดาวน์"}
+                  {editing ? "ย่อช่องกรอก" : extra > 0 ? "แก้ไขดาวน์" : "เพิ่มดาวน์"}
                 </button>
               ) : (
                 <span className="text-xs text-text-muted">ดาวน์ขั้นต่ำของแผน</span>
@@ -202,10 +178,10 @@ export default function InstallmentBox({ info, price, onConfirm }: {
             </div>
           </div>
 
-          <div className="flex flex-col rounded-2xl border border-border-default bg-white p-3.5 sm:p-4">
-            <p className="text-xs font-medium text-text-muted">ค่างวด / เดือน</p>
+          <div className={styles.stat}>
+            <p className={styles.label}>ค่างวด / เดือน</p>
             {term && monthly != null ? (
-              <p className="mt-1 text-2xl font-bold tabular-nums text-price md:text-3xl">{baht(monthly)}</p>
+              <p className={styles.value}>{baht(monthly)}</p>
             ) : (
               <p className="mt-1 text-lg font-semibold text-text-muted">สอบถามแอดมิน</p>
             )}
@@ -224,111 +200,90 @@ export default function InstallmentBox({ info, price, onConfirm }: {
         </div>
 
         {/* แผงกรอกดาวน์ที่ต้องการ */}
-        <AnimatePresence initial={false}>
-          {editing && range && (
-            <motion.div
-              id={`${inputId}-panel`}
-              key="down-editor"
-              initial={{ height: 0, opacity: 0 }}
-              animate={{ height: "auto", opacity: 1 }}
-              exit={{ height: 0, opacity: 0 }}
-              transition={{ duration: 0.22, ease: "easeOut" }}
-              className="overflow-hidden"
-            >
-              <div className="mt-3 rounded-2xl border border-yellow/50 bg-white p-4 shadow-[0_6px_24px_-12px_rgba(0,0,0,0.18)]">
-                <div className="flex items-baseline justify-between gap-2">
-                  <label htmlFor={inputId} className="text-sm font-bold text-text-heading">ดาวน์ที่ต้องการ</label>
-                  <span className="text-[11px] tabular-nums text-text-muted">{baht(range.min)} – {baht(range.max)}</span>
-                </div>
+        {editing && range && (
+          <div id={`${inputId}-panel`} className={styles.editor}>
+            <div className="flex items-baseline justify-between gap-2">
+              <label htmlFor={inputId} className="text-sm font-bold text-text-heading">เงินดาวน์ที่ต้องการ</label>
+              <span className="text-[11px] tabular-nums text-text-muted">{baht(range.min)} – {baht(range.max)}</span>
+            </div>
 
-                {/* − [ ฿ ยอด ] + — ปุ่มสองข้างขนาดเท่ากัน ช่องกลางตัวเลขใหญ่ */}
-                <div className="mt-3 grid grid-cols-[48px_1fr_48px] items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => applyDown(stepDown(down ?? range.min, -1, range))}
-                    disabled={(down ?? range.min) <= range.min}
-                    aria-label="ลดเงินดาวน์ 500 บาท"
-                    className="flex h-12 w-12 items-center justify-center rounded-xl border border-border-default bg-white text-text-heading transition hover:border-yellow hover:bg-yellow/10"
-                  >
-                    <Minus size={18} />
-                  </button>
-                  <div className="relative">
-                    <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-lg font-bold text-text-muted">฿</span>
-                    <input
-                      id={inputId}
-                      inputMode="numeric"
-                      autoComplete="off"
-                      value={focused ? draft : down != null ? fmt(down) : ""}
-                      onFocus={(e) => { setDraft(down != null ? fmt(down) : ""); setFocused(true); e.target.select(); }}
-                      onChange={(e) => {
-                        const digits = e.target.value.replace(/[^\d]/g, "").slice(0, 7);
-                        setDraft(digits ? fmt(Number(digits)) : "");
-                        // คำนวณสดเมื่ออยู่ในช่วง · นอกช่วง (กำลังพิมพ์ "5" → "5000") รอบีบตอนออกจากช่อง
-                        const n = Number(digits);
-                        if (digits && n >= range.min && n <= range.max) setDesired(n);
-                      }}
-                      onBlur={() => { setFocused(false); applyDown(draft === "" ? null : typed); }}
-                      onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }}
-                      aria-describedby={`${inputId}-hint`}
-                      aria-invalid={!!draftHint}
-                      className="h-12 w-full rounded-xl border border-border-default bg-white pl-9 pr-4 text-center text-2xl font-bold tabular-nums text-text-heading transition focus:border-yellow focus:shadow-[0_0_0_3px_rgba(255,212,0,0.25)] focus:outline-none"
-                    />
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => applyDown(stepDown(down ?? range.min, 1, range))}
-                    disabled={(down ?? range.min) >= range.max}
-                    aria-label="เพิ่มเงินดาวน์ 500 บาท"
-                    className="flex h-12 w-12 items-center justify-center rounded-xl border border-border-default bg-white text-text-heading transition hover:border-yellow hover:bg-yellow/10"
-                  >
-                    <Plus size={18} />
-                  </button>
-                </div>
-
-                {/* ปุ่มลัด — กริดเท่ากันทุกช่อง */}
-                {(() => {
-                  const qs = quickDowns(range);
-                  return (
-                    <div className="mt-3 grid gap-2" style={{ gridTemplateColumns: `repeat(${qs.length}, minmax(0, 1fr))` }}>
-                      {qs.map((v, i) => {
-                        const active = down === v;
-                        return (
-                          <button
-                            key={v}
-                            type="button"
-                            onClick={() => applyDown(i === 0 ? null : v)}
-                            aria-pressed={active}
-                            className={`flex min-h-11 flex-col items-center justify-center rounded-xl border px-1 py-1.5 text-center transition ${
-                              active ? "border-yellow bg-yellow/15 ring-2 ring-yellow" : "border-border-default hover:border-text-muted"
-                            }`}
-                          >
-                            <span className="text-[10px] leading-tight text-text-muted">
-                              {i === 0 ? "ดาวน์ปกติ" : i === qs.length - 1 ? "สูงสุด" : "ดาวน์"}
-                            </span>
-                            <span className="text-xs font-bold tabular-nums leading-tight text-text-heading sm:text-sm">{fmt(v)}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  );
-                })()}
-
-                <p id={`${inputId}-hint`} aria-live="polite" className={`mt-3 text-center text-xs ${draftHint ? "font-semibold text-price" : "text-text-muted"}`}>
-                  {draftHint ?? (extra > 0 && total != null
-                    ? <>ดาวน์เพิ่ม <span className="font-bold text-text-heading">{baht(extra)}</span> หักเฉลี่ยออกจากค่างวด · ดอกเท่าเดิม · ผ่อนจบรวม <span className="font-bold text-text-heading">{baht(total)}</span></>
-                    : "ยิ่งดาวน์มาก ค่างวดยิ่งเบา — คำนวณให้ทันทีทุกจำนวนงวด")}
-                </p>
+            {/* − [ ฿ ยอด ] + — ปุ่มสองข้างขนาดเท่ากัน ช่องกลางตัวเลขใหญ่ */}
+            <div className="mt-3 grid grid-cols-[44px_minmax(0,1fr)_44px] items-center gap-2">
+              <button
+                type="button"
+                onClick={() => applyDown(stepDown(down ?? range.min, -1, range))}
+                disabled={(down ?? range.min) <= range.min}
+                aria-label="ลดเงินดาวน์ 500 บาท"
+                className="flex h-12 w-full items-center justify-center rounded-xl border border-border-default bg-white text-text-heading transition hover:border-yellow hover:bg-yellow/10"
+              >
+                <Minus size={18} />
+              </button>
+              <div className="relative">
+                <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-lg font-bold text-text-muted">฿</span>
+                <input
+                  id={inputId}
+                  inputMode="numeric"
+                  enterKeyHint="done"
+                  autoComplete="off"
+                  value={focused ? draft : down != null ? fmt(down) : ""}
+                  onFocus={(e) => { setDraft(down != null ? fmt(down) : ""); setFocused(true); e.target.select(); }}
+                  onChange={(e) => {
+                    const digits = e.target.value.replace(/[^\d]/g, "").slice(0, 7);
+                    setDraft(digits ? fmt(Number(digits)) : "");
+                    // คำนวณสดเมื่ออยู่ในช่วง · นอกช่วง (กำลังพิมพ์ "5" → "5000") รอบีบตอนออกจากช่อง
+                    const n = Number(digits);
+                    if (digits && n >= range.min && n <= range.max) setDesired(n);
+                  }}
+                  onBlur={() => { setFocused(false); applyDown(draft === "" ? null : typed); }}
+                  onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }}
+                  aria-describedby={`${inputId}-hint`}
+                  aria-invalid={!!draftHint}
+                  className={styles.input}
+                />
               </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
+              <button
+                type="button"
+                onClick={() => applyDown(stepDown(down ?? range.min, 1, range))}
+                disabled={(down ?? range.min) >= range.max}
+                aria-label="เพิ่มเงินดาวน์ 500 บาท"
+                className="flex h-12 w-full items-center justify-center rounded-xl border border-border-default bg-white text-text-heading transition hover:border-yellow hover:bg-yellow/10"
+              >
+                <Plus size={18} />
+              </button>
+            </div>
 
-        {/* สรุปแผนผ่อนของเครื่องนี้ (ชัดเจน) */}
-        {term && monthly != null && (
-          <div className="mt-3 rounded-xl bg-yellow/15 px-4 py-2.5 text-center text-sm font-semibold text-text-heading">
-            เครื่องนี้ดาวน์ <span className="whitespace-nowrap text-price">{baht(down)}</span> แล้วผ่อนสบาย{" "}
-            <span className="whitespace-nowrap"><span className="text-price">{baht(monthly)}</span> × {term.months} เดือน</span>
-            {extra > 0 && <span className="mt-0.5 block text-[11px] font-medium text-text-muted">ค่างวดคำนวณอัตโนมัติตามแผนของร้าน · แอดมินยืนยันยอดจริงอีกครั้งในแชท</span>}
+            {/* ปุ่มลัด — กริดเท่ากันทุกช่อง */}
+            {(() => {
+              const qs = quickDowns(range);
+              return (
+                <div className={styles.quick} style={{ gridTemplateColumns: `repeat(${qs.length}, minmax(0, 1fr))` }}>
+                  {qs.map((v, i) => {
+                    const pressed = down === v;
+                    return (
+                      <button
+                        key={v}
+                        type="button"
+                        onClick={() => applyDown(i === 0 ? null : v)}
+                        aria-pressed={pressed}
+                        className={`flex min-h-11 flex-col items-center justify-center rounded-xl border px-1 py-1.5 text-center transition ${
+                          pressed ? "border-yellow bg-yellow/15 ring-2 ring-yellow" : "border-border-default hover:border-text-muted"
+                        }`}
+                      >
+                        <span className="text-[10px] leading-tight text-text-muted">
+                          {i === 0 ? "ดาวน์ปกติ" : i === qs.length - 1 ? "สูงสุด" : "ดาวน์"}
+                        </span>
+                        <span className="text-xs font-bold tabular-nums leading-tight text-text-heading sm:text-sm">{fmt(v)}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              );
+            })()}
+
+            <p id={`${inputId}-hint`} className={styles.hint} data-error={!!draftHint}>
+              {draftHint ?? (extra > 0 ? `เพิ่มเงินดาวน์ ${baht(extra)} หักเฉลี่ยจากค่างวด ดอกเบี้ยเท่าเดิม`
+                : "กรอกเงินดาวน์เพื่อคำนวณค่างวดอัตโนมัติ")}
+            </p>
           </div>
         )}
 
@@ -343,7 +298,8 @@ export default function InstallmentBox({ info, price, onConfirm }: {
                 return (
                   <button
                     key={i}
-                    onClick={() => setSel(i)}
+                    aria-pressed={i === sel}
+                    onClick={() => update({ ...active, term: i })}
                     className={`rounded-xl border px-3 py-2 text-sm tabular-nums transition ${
                       i === sel ? "border-yellow ring-2 ring-yellow text-text-heading" : "border-border-default text-text-body hover:border-text-muted"
                     }`}
@@ -358,6 +314,19 @@ export default function InstallmentBox({ info, price, onConfirm }: {
             </div>
           </div>
         )}
+
+        {total != null && term ? (
+          <>
+            <div className={styles.total}>
+              รวมเงินดาวน์และค่างวด <output aria-live="polite">{baht(total)}</output>
+            </div>
+            <p className={styles.summary}>
+              ดาวน์ <b>{baht(down)}</b> แล้วผ่อน <b>{baht(monthly)}</b> × {term.months} เดือน
+            </p>
+            {rounding > 0 && <p className={styles.hint}>ปัดค่างวดขึ้นเป็นบาทเต็ม ยอดรวมจึงสูงกว่าแผนเดิม {baht(rounding)}</p>}
+            {extra > 0 && <p className={styles.hint}>แอดมินยืนยันยอดจริงอีกครั้งในแชท</p>}
+          </>
+        ) : <p className={styles.hint}>ข้อมูลแผนยังไม่ครบ กรุณาสอบถามยอดกับแอดมิน</p>}
 
         {/* โปรโมชันพิเศษ (ของแผนที่เลือก) */}
         {plan.promo && plan.promo !== info.promoName && (   /* ชื่อโปร Stock โชว์ด้านบนแล้ว */
@@ -384,12 +353,12 @@ export default function InstallmentBox({ info, price, onConfirm }: {
         </div>
 
         <button type="button" onClick={confirm} className="btn-primary mt-5 w-full py-3.5 text-base">
-          ยืนยันผ่อนเครื่องนี้ <ArrowRight size={18} />
+          {preview ? "ดูเครื่องพร้อมแผนนี้" : "ยืนยันผ่อนเครื่องนี้"} <ArrowRight size={18} />
         </button>
-        <p className="mt-2 flex items-center justify-center gap-1.5 text-center text-xs text-text-muted">
+        {!preview && <p className="mt-2 flex items-center justify-center gap-1.5 text-center text-xs text-text-muted">
           <IdCard size={13} /> แนบรูปบัตรประชาชน → ส่งข้อมูล → เปิดแชท LINE พร้อมเลขอ้างอิง
-        </p>
+        </p>}
       </div>
-    </div>
+    </section>
   );
 }

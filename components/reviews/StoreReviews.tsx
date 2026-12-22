@@ -1,10 +1,9 @@
 "use client";
-/* eslint-disable @next/next/no-img-element -- รูปรีวิวจาก backend */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { BadgeCheck, Camera, Loader2, MessageSquareQuote, Scale, Star, Store } from "lucide-react";
 import toast from "react-hot-toast";
 import api from "@/lib/api";
-import { useEscapeKey } from "@/lib/useEscapeKey";
+import { useReviewViewer } from "./useReviewViewer";
 import { channelLabel, type PublicReview, type StoreReviews as Data } from "@/lib/reviews";
 import ReviewCard, { Stars } from "@/components/reviews/ReviewCard";
 
@@ -24,7 +23,7 @@ const TRUST = [
 ];
 
 const chip = (active: boolean) =>
-  `inline-flex items-center gap-1 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${active ? "bg-text-heading text-white" : "bg-bg-subtle text-text-body hover:bg-border-default"}`;
+  `inline-flex items-center gap-1 rounded-full px-3.5 py-1.5 text-sm font-semibold transition-colors ${active ? "bg-text-heading text-white" : "bg-bg-subtle text-text-body hover:bg-border-default"}`;
 
 /**
  * รีวิวทั้งร้าน: สรุปคะแนน (ซ้าย) | สัดส่วนดาว (ขวา) · เหตุผลที่เชื่อถือได้ 3 ช่องเท่ากัน · ตัวกรอง · การ์ด 2 คอลัมน์
@@ -39,8 +38,8 @@ export default function StoreReviews({ pinned }: { pinned?: PublicReview | null 
   const [sort, setSort] = useState("RELEVANCE");
   const [page, setPage] = useState(0);
   const [loading, setLoading] = useState(true);
-  const [failed, setFailed] = useState(false);
-  const [lightbox, setLightbox] = useState<string | null>(null);
+  const [failed, setFailed] = useState<"first" | "more" | null>(null);
+  const { open, lightbox } = useReviewViewer();
   const seq = useRef(0);   // กันผลเก่ามาทับ (เปลี่ยนตัวกรองเร็ว ๆ)
 
   const load = useCallback(async (p: number, append: boolean) => {
@@ -54,23 +53,15 @@ export default function StoreReviews({ pinned }: { pinned?: PublicReview | null 
       setData(res.data);
       setItems((prev) => (append ? [...prev, ...res.data.reviews] : res.data.reviews));
       setPage(p);
-      setFailed(false);
+      setFailed(null);
     } catch {
-      if (mine === seq.current) setFailed(true);
+      if (mine === seq.current) setFailed(append ? "more" : "first");
     } finally {
       if (mine === seq.current) setLoading(false);
     }
   }, [star, withImages, channel, sort]);
 
   useEffect(() => { load(0, false); }, [load]);
-
-  useEscapeKey(!!lightbox, () => setLightbox(null));
-  useEffect(() => {
-    if (!lightbox) return;
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => { document.body.style.overflow = prev; };
-  }, [lightbox]);
 
   const vote = async (r: PublicReview) => {
     if (!localStorage.getItem("token")) { toast("เข้าสู่ระบบเพื่อกดว่ารีวิวมีประโยชน์", { icon: "🔒" }); return; }
@@ -87,8 +78,8 @@ export default function StoreReviews({ pinned }: { pinned?: PublicReview | null 
   const channels = Object.entries(data?.channels ?? {}).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]);
 
   if (!data) {
-    return failed
-      ? <p className="rounded-2xl border border-border-default bg-white p-8 text-center text-sm text-text-muted">โหลดรีวิวไม่สำเร็จ ลองรีเฟรชหน้าอีกครั้ง</p>
+    return failed && !loading
+      ? <p className="rounded-2xl border border-border-default bg-white p-8 text-center text-sm text-text-muted">โหลดรีวิวไม่สำเร็จ <button type="button" className="ml-2 font-bold underline" onClick={() => load(0, false)}>ลองอีกครั้ง</button></p>
       : <div className="grid gap-4 md:grid-cols-2">{[0, 1, 2, 3].map((i) => <div key={i} className="skeleton h-40 rounded-2xl" />)}</div>;
   }
 
@@ -106,7 +97,7 @@ export default function StoreReviews({ pinned }: { pinned?: PublicReview | null 
           {[5, 4, 3, 2, 1].map((s) => {
             const c = data.histogram[s] ?? 0;
             return (
-              <button key={s} type="button" onClick={() => setStar(star === s ? 0 : s)} aria-pressed={star === s}
+              <button key={s} type="button" aria-label={`กรอง ${s} ดาว (${c})`} onClick={() => setStar(star === s ? 0 : s)} aria-pressed={star === s}
                       className={`flex w-full items-center gap-3 rounded-lg px-2 py-1.5 text-sm transition-colors ${star === s ? "bg-yellow/15" : "hover:bg-bg-subtle"}`}>
                 <span className="flex w-10 items-center justify-end gap-1 font-medium text-text-body">{s} <Star size={12} className="fill-yellow text-yellow" /></span>
                 <span className="h-2.5 flex-1 overflow-hidden rounded-full bg-border-subtle">
@@ -133,18 +124,18 @@ export default function StoreReviews({ pinned }: { pinned?: PublicReview | null 
       {pinned && (
         <section>
           <p className="section-label">รีวิวของคุณ</p>
-          <ReviewCard review={pinned} onImage={setLightbox} highlight />
+          <ReviewCard review={pinned} onImage={src => open(src, null, pinned.images.map(url => ({ url })))} highlight />
         </section>
       )}
 
       {/* ตัวกรอง */}
-      <section className="flex flex-wrap items-center gap-2 rounded-2xl border border-border-default bg-white p-3">
-        <button type="button" onClick={resetFilters} className={chip(!filtered)}>ทั้งหมด ({data.count.toLocaleString()})</button>
+      <section aria-label="ตัวกรองรีวิวผู้ซื้อ" className="flex flex-wrap items-center gap-2 border-y border-border-default py-3">
+        <button type="button" aria-pressed={!filtered} onClick={resetFilters} className={chip(!filtered)}>ทั้งหมด ({data.count.toLocaleString()})</button>
         {data.withImages > 0 && (
-          <button type="button" onClick={() => setWithImages((v) => !v)} className={chip(withImages)}><Camera size={12} /> มีรูป</button>
+          <button type="button" aria-pressed={withImages} onClick={() => setWithImages((v) => !v)} className={chip(withImages)}><Camera size={12} /> มีรูป</button>
         )}
         {channels.length > 1 && channels.map(([code, n]) => (
-          <button key={code} type="button" onClick={() => setChannel(channel === code ? "" : code)} className={chip(channel === code)}>
+          <button key={code} type="button" aria-pressed={channel === code} onClick={() => setChannel(channel === code ? "" : code)} className={chip(channel === code)}>
             {channelLabel(code)} ({n.toLocaleString()})
           </button>
         ))}
@@ -158,7 +149,14 @@ export default function StoreReviews({ pinned }: { pinned?: PublicReview | null 
       </section>
 
       {/* รายการ */}
-      {data.count === 0 ? (
+      {failed && !loading && (
+        <p role="alert" className="rounded-xl bg-bg-subtle p-4 text-center">
+          โหลดรีวิวไม่สำเร็จ
+          <button type="button" className="ml-2 font-bold underline"
+            onClick={() => failed === "more" ? load(page + 1, true) : load(0, false)}>ลองอีกครั้ง</button>
+        </p>
+      )}
+      {failed === "first" ? null : data.count === 0 ? (
         <div className="flex flex-col items-center rounded-3xl border border-dashed border-border-default bg-white px-6 py-14 text-center">
           <MessageSquareQuote size={40} className="text-text-disabled" />
           <p className="mt-3 font-bold text-text-heading">ยังไม่มีรีวิว</p>
@@ -170,22 +168,18 @@ export default function StoreReviews({ pinned }: { pinned?: PublicReview | null 
         </p>
       ) : (
         <div className="grid items-stretch gap-4 md:grid-cols-2">
-          {list.map((r) => <ReviewCard key={r.id} review={r} onVote={vote} onImage={setLightbox} />)}
+          {list.map((r) => <ReviewCard key={r.id} review={r} onVote={vote} onImage={src => open(src, null, r.images.map(url => ({ url })))} />)}
         </div>
       )}
 
       {loading && <div className="flex justify-center py-2 text-yellow-hover"><Loader2 size={22} className="animate-spin" /></div>}
-      {!loading && data.hasMore && (
+      {!loading && !failed && data.hasMore && (
         <div className="text-center">
           <button type="button" onClick={() => load(page + 1, true)} className="btn-ghost">ดูรีวิวเพิ่มเติม</button>
         </div>
       )}
 
-      {lightbox && (
-        <div className="modal-backdrop" onClick={() => setLightbox(null)} role="dialog" aria-modal="true" aria-label="รูปรีวิวขยาย">
-          <img src={lightbox} alt="รูปรีวิว" className="max-h-[85vh] max-w-[92vw] rounded-2xl object-contain" onClick={(e) => e.stopPropagation()} />
-        </div>
-      )}
+      {lightbox}
     </div>
   );
 }

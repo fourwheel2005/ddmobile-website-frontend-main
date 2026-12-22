@@ -8,7 +8,7 @@
  */
 import type { ServiceCode } from "@/lib/services";
 import { SERVICES, needsDevice } from "@/lib/services";
-import { contactLines, deviceLines, validateContact, validateDevice, type TradeInForm } from "@/lib/tradeIn";
+import { contactLines, deviceLines, contactIssue, deviceIssue, type TradeInForm } from "@/lib/tradeIn";
 import { baht } from "@/lib/money";
 import { productCodeLines } from "@/lib/commerce";
 
@@ -79,34 +79,40 @@ export function checkImageFile(file: File): string | null {
 }
 
 /** ตรวจทั้งฟอร์มตามบริการที่เลือก — คืน error แรกที่เจอ (null = ส่งได้) */
-export function validateServiceRequest(s: ServiceRequestState): string | null {
-  if (!s.loggedIn) return "กรุณาเข้าสู่ระบบก่อนส่งคำขอ";
-  if (s.services.length === 0) return "กรุณาเลือกบริการที่ต้องการอย่างน้อย 1 อย่าง";
+export function serviceRequestIssue(s: ServiceRequestState) {
+  if (!s.loggedIn) return { field: "services", message: "กรุณาเข้าสู่ระบบก่อนส่งคำขอ" } as const;
+  if (s.services.length === 0) return { field: "services", message: "กรุณาเลือกบริการที่ต้องการอย่างน้อย 1 อย่าง" } as const;
   if (s.services.includes("SELL") && s.services.includes("BALLOON")) {
-    return "เลือกได้อย่างใดอย่างหนึ่งระหว่าง ขายเครื่อง กับ ผ่อนบอลลูน";
+    return { field: "services", message: "เลือกได้อย่างใดอย่างหนึ่งระหว่าง ขายเครื่อง กับ ผ่อนบอลลูน" } as const;
   }
   if (needsDevice(s.services)) {
-    const err = validateDevice(s.form);
+    const err = deviceIssue(s.form);
     if (err) return err;
   }
   if (s.services.includes("SELL")) {
     const missing = missingRequiredSlots(s.photos);
     if (missing.length > 0) {
       const names = PHOTO_SLOTS.filter((m) => missing.includes(m.slot)).map((m) => m.label).join(", ");
-      return `ขายเครื่อง: กรุณาแนบรูป ${names}`;
+      return { field: "photos", message: `ขายเครื่อง: กรุณาแนบรูป ${names}` } as const;
     }
-    if (s.photos.length < MIN_SELL_PHOTOS) return `ขายเครื่อง: ต้องแนบรูปเครื่องอย่างน้อย ${MIN_SELL_PHOTOS} รูป (ตอนนี้ ${s.photos.length} รูป)`;
+    if (s.photos.length < MIN_SELL_PHOTOS) return { field: "photos", message: `ขายเครื่อง: ต้องแนบรูปเครื่องอย่างน้อย ${MIN_SELL_PHOTOS} รูป (ตอนนี้ ${s.photos.length} รูป)` } as const;
   }
-  if (s.photos.length > MAX_PHOTOS) return `แนบรูปได้สูงสุด ${MAX_PHOTOS} รูป`;
+  if (s.photos.length > MAX_PHOTOS) return { field: "photos", message: `แนบรูปได้สูงสุด ${MAX_PHOTOS} รูป` } as const;
   const total = (needsDevice(s.services) ? s.photos.reduce((n, p) => n + p.file.size, 0) : 0)
     + (s.services.includes("INSTALLMENT") && s.idCard ? s.idCard.size : 0);
-  if (total > MAX_TOTAL_BYTES) return "รูปรวมกันใหญ่เกินไป — ลองลบรูปเพิ่มเติมบางรูป หรือถ่ายใหม่";
+  if (total > MAX_TOTAL_BYTES) return { field: needsDevice(s.services) ? "photos" : "idCard", message: "รูปรวมกันใหญ่เกินไป — ลองลบรูปเพิ่มเติมบางรูป หรือถ่ายใหม่" } as const;
   if (s.services.includes("INSTALLMENT")) {
-    if (!s.installment.productName.trim()) return "ผ่อนเครื่อง: กรุณาระบุรุ่นที่ต้องการผ่อน";
-    if (!s.idCard) return "ผ่อนเครื่อง: กรุณาแนบรูปบัตรประชาชน";
-    if (!s.consent) return "กรุณายืนยันการยินยอมให้ใช้ข้อมูลเพื่อพิจารณาการผ่อน";
+    if (!s.installment.productName.trim()) return { field: "productName", message: "ผ่อนเครื่อง: กรุณาระบุรุ่นที่ต้องการผ่อน" } as const;
+    if (!s.idCard) return { field: "idCard", message: "ผ่อนเครื่อง: กรุณาแนบรูปบัตรประชาชน" } as const;
+    if (!s.consent) return { field: "consent", message: "กรุณายืนยันการยินยอมให้ใช้ข้อมูลเพื่อพิจารณาการผ่อน" } as const;
   }
-  return validateContact(s.form);
+  return contactIssue(s.form);
+}
+
+export type RequestIssue = NonNullable<ReturnType<typeof serviceRequestIssue>>;
+
+export function validateServiceRequest(s: ServiceRequestState): string | null {
+  return serviceRequestIssue(s)?.message ?? null;
 }
 
 const trimOrNull = (v: string | null | undefined) => (v && v.trim() ? v.trim() : null);

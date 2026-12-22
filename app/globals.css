@@ -667,3 +667,27 @@
     .review-marquee-track { animation: none; }
   }
 }
+
+/* Account for the two-row storefront header without moving standalone pages. */
+html:has([data-storefront]) {
+  scroll-padding-top: 72px;
+  scroll-padding-bottom: calc(72px + env(safe-area-inset-bottom));
+}
+[data-storefront] ~ main .scroll-mt-24 { scroll-margin-top: 0; }
+html:has([data-store-dialog][open]) { overflow: hidden; }
+@media (min-width: 768px) {
+  html:has([data-storefront]) { scroll-padding-top: 142px; scroll-padding-bottom: 0; }
+  [data-storefront] ~ main :is(.top-20, .lg\:top-20) { top: 142px; }
+}
+
+/* Keep the comparison tray above the mobile dock and clear of the LINE shortcut. */
+html:has([data-compare-bar]) { scroll-padding-bottom: calc(142px + env(safe-area-inset-bottom)); }
+@media (min-width: 768px) {
+  html:has([data-compare-bar]) { scroll-padding-bottom: 94px; }
+  main:has([data-compare-bar]) ~ [data-floating-actions] { bottom: 100px; }
+}
+
+/* The payment controls occupy the right column. Keep both floating shortcuts clear of them. */
+@media (min-width: 768px) and (max-width: 1450px) {
+  main:has(#installment-box) ~ [data-floating-actions] { left: 20px; right: auto; align-items: flex-start; }
+}

@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Star, ThumbsUp, BadgeCheck, Store, Loader2, Camera } from "lucide-react";
 import toast from "react-hot-toast";
+import { useReviewViewer } from "./reviews/useReviewViewer";
 import api from "@/lib/api";
 
 interface Review {
@@ -35,7 +36,7 @@ const dateTh = (s: string | null) =>
  * รีวิวใต้สินค้าแบบ Shopee/Lazada: สรุปเฉลี่ย + histogram + filter ดาว/มีรูป
  * + sort ตาม relevance + โหวตมีประโยชน์ + ร้านตอบกลับ · ทุกรีวิว = ผู้ซื้อจริง
  */
-export default function ProductReviews({ productName, variantId }: { productName: string; variantId?: string | null }) {
+export default function ProductReviews({ productName, variantId, onCount }: { productName: string; variantId?: string | null; onCount?: (count: number) => void }) {
   const [data, setData] = useState<Data | null>(null);
   const [items, setItems] = useState<Review[]>([]);
   const [star, setStar] = useState(0);
@@ -43,7 +44,7 @@ export default function ProductReviews({ productName, variantId }: { productName
   const [sort, setSort] = useState("RELEVANCE");
   const [page, setPage] = useState(0);
   const [loading, setLoading] = useState(false);
-  const [lightbox, setLightbox] = useState<string | null>(null);
+  const { open, lightbox } = useReviewViewer();
   const reqSeq = useRef(0);   // กัน response เก่ามาทับ (เปลี่ยน filter เร็ว ๆ ระหว่างโหลด)
 
   const load = useCallback(async (p: number, append: boolean) => {
@@ -55,6 +56,7 @@ export default function ProductReviews({ productName, variantId }: { productName
         params: { name: productName, ...(variantId ? { variantId } : {}), star, withImages, sort, page: p, size: PAGE_SIZE },
       });
       if (seq !== reqSeq.current) return;   // มีคำขอใหม่กว่าแล้ว — ทิ้งผลนี้
+      if (!res.data || !Array.isArray(res.data.reviews) || !Number.isFinite(res.data.average) || !Number.isFinite(res.data.count)) return;
       setData(res.data);
       setItems((prev) => (append ? [...prev, ...res.data.reviews] : res.data.reviews));
       setPage(p);
@@ -62,17 +64,17 @@ export default function ProductReviews({ productName, variantId }: { productName
     finally { if (seq === reqSeq.current) setLoading(false); }
   }, [productName, variantId, star, withImages, sort]);
 
-  // lightbox: Esc ปิด + ล็อกสกอลล์พื้นหลัง
-  useEffect(() => {
-    if (!lightbox) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setLightbox(null); };
-    window.addEventListener("keydown", onKey);
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => { window.removeEventListener("keydown", onKey); document.body.style.overflow = prev; };
-  }, [lightbox]);
-
   useEffect(() => { load(0, false); }, [load]);
+
+  useEffect(() => { onCount?.(data?.count ?? 0); }, [data?.count, onCount]);
+
+  // A deep link can arrive before the async review section exists.
+  const section = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (data?.count && window.location.hash === "#product-reviews") {
+      section.current?.scrollIntoView({ block: "start" });
+    }
+  }, [data?.count]);
 
   const vote = async (r: Review) => {
     if (!localStorage.getItem("token")) { toast("เข้าสู่ระบบเพื่อกดว่ารีวิวมีประโยชน์", { icon: "🔒" }); return; }
@@ -87,7 +89,7 @@ export default function ProductReviews({ productName, variantId }: { productName
   const histTotal = Math.max(1, data.count);
 
   return (
-    <div className="card-dd mt-8">
+    <div ref={section} id="product-reviews" className="card-dd mt-8">
       <h2 className="flex items-center gap-2 font-bold text-text-heading">
         รีวิวจากผู้ซื้อจริง <span className="badge-dd badge-success"><BadgeCheck size={12} /> Verified</span>
       </h2>
@@ -103,7 +105,7 @@ export default function ProductReviews({ productName, variantId }: { productName
           {[5, 4, 3, 2, 1].map((s) => {
             const c = data.histogram[s] ?? 0;
             return (
-              <button key={s} onClick={() => setStar(star === s ? 0 : s)}
+              <button key={s} aria-pressed={star === s} onClick={() => setStar(star === s ? 0 : s)}
                       className={`flex w-full items-center gap-2 rounded-lg px-2 py-1 text-xs transition-colors ${star === s ? "bg-yellow/15" : "hover:bg-bg-subtle"}`}>
                 <span className="w-8 text-right font-medium text-text-body">{s} ★</span>
                 <span className="h-2 flex-1 overflow-hidden rounded-full bg-border-subtle">
@@ -155,7 +157,7 @@ export default function ProductReviews({ productName, variantId }: { productName
             {r.images.length > 0 && (
               <div className="mt-2 flex gap-2">
                 {r.images.map((src) => (
-                  <button key={src} onClick={() => setLightbox(src)} className="h-20 w-20 overflow-hidden rounded-lg border border-border-default transition-transform hover:scale-105" aria-label="ขยายรูปรีวิว">
+                  <button key={src} onClick={event => { event.currentTarget.focus({ preventScroll: true }); open(src, null, r.images.map(url => ({ url }))); }} className="h-20 w-20 overflow-hidden rounded-lg border border-border-default transition-transform hover:scale-105" aria-label="ขยายรูปรีวิว">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={src} alt="รูปรีวิวจากลูกค้า" loading="lazy" className="h-full w-full object-cover" />
                   </button>
@@ -183,13 +185,7 @@ export default function ProductReviews({ productName, variantId }: { productName
         </div>
       )}
 
-      {/* lightbox รูปรีวิว */}
-      {lightbox && (
-        <div className="modal-backdrop" onClick={() => setLightbox(null)} role="dialog" aria-modal="true" aria-label="รูปรีวิวขยาย">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={lightbox} alt="รูปรีวิว" className="max-h-[85vh] max-w-[92vw] rounded-2xl object-contain" onClick={(e) => e.stopPropagation()} />
-        </div>
-      )}
+      {lightbox}
     </div>
   );
 }

@@ -66,7 +66,7 @@ export default function ReviewCard({ review: r, onVote, onImage, highlight = fal
       {r.images.length > 0 && (
         <div className="mt-3 grid max-w-[264px] grid-cols-3 gap-2">
           {r.images.map((src, i) => (
-            <button key={src} type="button" onClick={() => onImage?.(src)} aria-label={`ขยายรูปรีวิว ${i + 1}`}
+            <button key={src} type="button" onClick={event => { event.currentTarget.focus({ preventScroll: true }); onImage?.(src); }} aria-label={`ขยายรูปรีวิว ${i + 1}`}
                     className="aspect-square overflow-hidden rounded-xl border border-border-default transition-transform hover:scale-[1.03]">
               <img src={src} alt="รูปรีวิวจากลูกค้า" loading="lazy" className="h-full w-full object-cover" />
             </button>
@@ -83,7 +83,7 @@ export default function ReviewCard({ review: r, onVote, onImage, highlight = fal
 
       {onVote && (
         <div className="mt-auto pt-3">
-          <button type="button" onClick={() => onVote(r)}
+          <button type="button" aria-pressed={r.votedByMe} onClick={() => onVote(r)}
                   className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors ${r.votedByMe ? "border-yellow bg-yellow/15 text-text-heading" : "border-border-default text-text-muted hover:border-yellow hover:text-text-heading"}`}>
             <ThumbsUp size={12} className={r.votedByMe ? "fill-yellow text-yellow-hover" : ""} /> มีประโยชน์{r.helpfulCount > 0 && ` (${r.helpfulCount})`}
           </button>

@@ -1,9 +1,13 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { getCatalog } from "@/lib/catalog";
+import api from "@/lib/api";
+import { buildInstLookup, type InstallmentPlan, type InstallmentSerial } from "@/lib/installment";
+import { isAvailableOption } from "@/lib/productSearch";
+import styles from "@/components/store/Compare.module.css";
 import { useCompare } from "@/lib/useCompare";
 import { baht } from "@/lib/money";
 import { gradeDescription } from "@/lib/gradeInfo";
@@ -23,30 +27,38 @@ interface CmpItem {
   grade: string | null;
   avgBatteryHealth: number | null;
   warrantyExpire: string | null;
+  options?: ({ storage: string | null; color: string | null; quantity?: number | null } | null)[] | null;
+  sold?: boolean;
+  quantity?: number;
   stockState?: string | null;
   photoCount?: number | null;
 }
 
-const UNSPEC = <span className="text-text-disabled">ยังไม่ได้ระบุ</span>;
+const UNSPEC = <span className="text-text-muted">ยังไม่ได้ระบุ</span>;
 const dateTh = (iso: string | null) => {
   if (!iso) return null;
   const d = new Date(iso);
   return isNaN(d.getTime()) ? null : d.toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "numeric" });
 };
 
+function choices(it: CmpItem, key: "storage" | "color") {
+  const values = it.options?.filter(isAvailableOption).map(option => option?.[key]).filter(Boolean);
+  return it[key] || [...new Set(values)].join(" / ") || UNSPEC;
+}
+
 // แถวคุณสมบัติที่ normalize แล้วเท่านั้น (ไม่เทียบ field ที่ยังดิบ) — value ว่าง = "ยังไม่ได้ระบุ"
-const ATTRS: { label: string; render: (it: CmpItem) => React.ReactNode }[] = [
+const ATTRS: { label: string; render: (it: CmpItem, index: number) => React.ReactNode }[] = [
   { label: "ราคา", render: (it) => <span className="font-bold text-price">{baht(it.minPrice, "สอบถามราคา")}</span> },
   { label: "สภาพ", render: (it) => it.conditionLabel },
   { label: "หมวดหมู่", render: (it) => it.category || UNSPEC },
-  { label: "ความจุ", render: (it) => it.storage || UNSPEC },
-  { label: "สี", render: (it) => it.color || UNSPEC },
+  { label: "ความจุ", render: (it) => choices(it, "storage") },
+  { label: "สี", render: (it) => choices(it, "color") },
   { label: "เกรดสภาพ", render: (it) => (it.grade ? <span title={gradeDescription(it.grade) ?? undefined}>เกรด {it.grade}</span> : UNSPEC) },
   { label: "แบตเตอรี่", render: (it) => (it.avgBatteryHealth != null ? `${it.avgBatteryHealth}%` : UNSPEC) },
   { label: "ประกันถึง", render: (it) => dateTh(it.warrantyExpire) || UNSPEC },
   { label: "รูปจริง", render: (it) => (it.photoCount != null && it.photoCount > 0 ? `${it.photoCount} รูป` : UNSPEC) },
-  { label: "สถานะ", render: (it) => (it.stockState === "SOLD" ? "ขายแล้ว" : it.stockState === "RESERVED" ? "จองแล้ว"
-      : it.stockState === "DEPOSITED" ? "วางมัดจำแล้ว" : it.stockState === "AVAILABLE" ? "พร้อมขาย" : UNSPEC) },
+  { label: "สถานะ", render: (it) => (it.sold || it.stockState === "SOLD" ? "ขายแล้ว" : it.stockState === "RESERVED" ? "จองแล้ว"
+      : it.stockState === "DEPOSITED" ? "วางมัดจำแล้ว" : it.quantity === 0 ? "หมดชั่วคราว" : it.stockState === "AVAILABLE" ? "พร้อมขาย" : UNSPEC) },
 ];
 
 export default function ComparePage() {
@@ -55,104 +67,109 @@ export default function ComparePage() {
   const [catalog, setCatalog] = useState<CmpItem[]>([]);
   const [loading, setLoading] = useState(true);
 
+  const [failed, setFailed] = useState(false);
+  const [plans, setPlans] = useState<InstallmentPlan[]>([]);
+  const [serials, setSerials] = useState<InstallmentSerial[]>([]);
+  const instFor = useMemo(() => buildInstLookup(plans, serials), [plans, serials]);
+
   useEffect(() => {
-    getCatalog<CmpItem>().then((c) => setCatalog(c)).catch(() => setCatalog([])).finally(() => setLoading(false));
+    let current = true;
+    getCatalog<CmpItem>()
+      .then(c => { if (current) setCatalog(c); })
+      .catch(() => { if (current) setFailed(true); })
+      .finally(() => { if (current) setLoading(false); });
+    api.get("/installment/plans").then(r => {
+      if (current && Array.isArray(r.data)) setPlans(r.data);
+    }).catch(() => {});
+    api.get("/installment/serials").then(r => {
+      if (current && Array.isArray(r.data)) setSerials(r.data);
+    }).catch(() => {});
+    return () => { current = false; };
   }, []);
 
-  const items = ids.map((id) => catalog.find((c) => c.id === id)).filter(Boolean) as CmpItem[];
+  const items = ids.map(id => catalog.find(it => it.id === id)).filter((it): it is CmpItem => !!it);
+  const missing = ids.filter(id => !items.some(it => it.id === id));
+  const rows = [...ATTRS];
+  const offers = items.map(it => it.sold || it.stockState === "SOLD" ? null : instFor(it));
+  if (offers.some(plan => plan?.monthly != null)) {
+    rows.splice(1, 0,
+      { label: "เงินดาวน์", render: (_, index) => baht(offers[index]?.down, "—") },
+      { label: "ผ่อนเริ่มต้น", render: (_, index) => {
+        const amount = offers[index]?.monthly;
+        return amount == null ? "—" : <b className={styles.monthly}>{baht(amount)}/เดือน</b>;
+      } },
+    );
+  }
 
   return (
-    <div className="page-wrapper min-h-screen bg-bg-base">
-      <div className="container-dd py-8 md:py-12">
-        <button onClick={() => router.back()} className="mb-5 inline-flex items-center gap-2 text-sm font-medium text-text-muted hover:text-text-heading">
-          <ArrowLeft size={18} /> กลับไปเลือกสินค้าต่อ
-        </button>
-
-        <div className="mb-6 flex flex-wrap items-center gap-3">
-          <h1 className="flex items-center gap-2 text-2xl font-bold text-text-heading md:text-3xl">
-            <Scale size={26} className="text-yellow-hover" /> เปรียบเทียบสินค้า
-          </h1>
-          {items.length > 0 && <button onClick={clear} className="text-sm font-medium text-text-muted hover:text-text-heading">ล้างทั้งหมด</button>}
+    <div className={styles.page}>
+      <div className={styles.wrap}>
+        <button onClick={() => router.back()} className={styles.back}><ArrowLeft size={17} /> กลับไปเลือกสินค้าต่อ</button>
+        <div className={styles.title}>
+          <h1><Scale size={27} /> เปรียบเทียบสินค้า</h1>
+          {ids.length > 0 && <button onClick={clear} className={styles.clear}>ล้างทั้งหมด</button>}
         </div>
 
+        {!loading && !failed && missing.map((id, i) => (
+          <div key={id} className={styles.notice}>
+            ไม่พบสินค้าที่เลือกในรายการขาย
+            <button className={styles.clear} onClick={() => remove(id)} aria-label={`นำรายการที่หาไม่พบ ${i + 1} ออก`}>นำออก</button>
+          </div>
+        ))}
         {loading ? (
-          <div className="flex justify-center py-24 text-yellow-hover"><Loader2 size={36} className="animate-spin" /></div>
-        ) : items.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-border-default bg-bg-subtle py-24 text-center">
-            <Smartphone size={44} className="mx-auto mb-3 text-text-disabled" />
-            <h2 className="text-lg font-bold text-text-heading">ยังไม่ได้เลือกสินค้าเปรียบเทียบ</h2>
-            <p className="mt-1 text-sm text-text-muted">เลือกสินค้า 2–3 รายการจากหน้ารวมสินค้า แล้วกดเปรียบเทียบ</p>
-            <Link href="/products" className="btn-primary mt-5 inline-flex">ไปเลือกสินค้า</Link>
+          <div className={styles.empty} role="status"><Loader2 size={36} className="animate-spin" />กำลังโหลดสินค้า…</div>
+        ) : failed ? (
+          <div className={styles.empty} role="alert">
+            โหลดสินค้าไม่สำเร็จ
+            <button className="btn-secondary" onClick={() => window.location.reload()}>ลองอีกครั้ง</button>
+          </div>
+        ) : !items.length ? (
+          <div className={styles.empty}>
+            <Smartphone size={44} />
+            <h2>ยังไม่ได้เลือกสินค้าเปรียบเทียบ</h2>
+            <p>เลือกสินค้า 2–3 รายการจากหน้ารวมสินค้า แล้วกดเปรียบเทียบ</p>
+            <Link href="/products" className="btn-primary">ไปเลือกสินค้า</Link>
           </div>
         ) : (
           <>
-            {/* เดสก์ท็อป: ตาราง (แถว=คุณสมบัติ, คอลัมน์=สินค้า) */}
-            <div className="hidden overflow-x-auto rounded-2xl border border-border-default bg-white md:block">
-              <table className="w-full border-collapse text-sm">
+            {items.length < 2 && <p className={styles.notice}>เลือกอีกหนึ่งรายการเพื่อเทียบกัน <Link href="/products">เลือกเพิ่ม</Link></p>}
+            {items.length === 3 && <p className={styles.hint}>เลื่อนตารางไปด้านข้างเพื่อดูครบทั้ง 3 เครื่อง</p>}
+            <div className={styles.tableWrap} role="region" aria-label="ตารางเปรียบเทียบสินค้า" tabIndex={0}>
+              <table>
                 <caption className="sr-only">ตารางเปรียบเทียบคุณสมบัติสินค้า</caption>
                 <thead>
                   <tr>
-                    <th scope="col" className="w-32 border-b border-border-default p-3 text-left text-text-muted">คุณสมบัติ</th>
-                    {items.map((it) => (
-                      <th key={it.id} scope="col" className="border-b border-l border-border-default p-3 align-top">
-                        <div className="flex flex-col items-center gap-2 text-center">
-                          <span className="relative flex h-24 w-24 items-center justify-center overflow-hidden rounded-xl bg-bg-subtle">
-                            {it.imageUrl ? <Image src={it.imageUrl} alt={it.productName} fill loader={stockImageLoader} placeholder="blur" blurDataURL={IMAGE_BLUR_DATA_URL} sizes="96px" className="object-contain p-1" /> : <Smartphone size={32} className="text-text-disabled" />}
-                          </span>
-                          <span className="line-clamp-2 font-semibold text-text-heading">{it.productName}</span>
-                          <button onClick={() => remove(it.id)} className="inline-flex items-center gap-1 text-xs text-text-muted hover:text-error-text">
-                            <X size={12} /> เอาออก
-                          </button>
-                        </div>
+                    <th scope="col">คุณสมบัติ</th>
+                    {items.map(it => (
+                      <th key={it.id} scope="col">
+                        <Link href={`/products/${encodeURIComponent(it.id)}`}>
+                          {it.imageUrl ? <Image src={it.imageUrl} alt="" width={130} height={130} loader={stockImageLoader}
+                            placeholder="blur" blurDataURL={IMAGE_BLUR_DATA_URL} /> : <Smartphone size={40} />}
+                          <span>{it.productName}</span>
+                          {it.storage && <small className="font-medium text-text-muted">
+                            {[it.storage, it.grade && `เกรด ${it.grade}`].filter(Boolean).join(" · ")}
+                          </small>}
+                        </Link>
+                        <button onClick={() => remove(it.id)}><X size={14} /> เอาออก</button>
                       </th>
                     ))}
                   </tr>
                 </thead>
                 <tbody>
-                  {ATTRS.map((a) => (
-                    <tr key={a.label} className="even:bg-bg-subtle/50">
-                      <th scope="row" className="border-b border-border-subtle p-3 text-left font-medium text-text-muted">{a.label}</th>
-                      {items.map((it) => (
-                        <td key={it.id} className="border-b border-l border-border-subtle p-3 text-center text-text-heading">{a.render(it)}</td>
-                      ))}
+                  {rows.map(row => (
+                    <tr key={row.label}>
+                      <th scope="row">{row.label}</th>
+                      {items.map((it, index) => <td key={it.id}>{row.render(it, index)}</td>)}
                     </tr>
                   ))}
                   <tr>
-                    <th scope="row" className="p-3 text-left font-medium text-text-muted">ดูสินค้า</th>
-                    {items.map((it) => (
-                      <td key={it.id} className="border-l border-border-subtle p-3 text-center">
-                        <Link href={`/products/${encodeURIComponent(it.id)}`} className="btn-primary inline-flex px-4 py-2 text-xs">ดูรายละเอียด</Link>
-                      </td>
+                    <th scope="row">ดูสินค้า</th>
+                    {items.map(it => (
+                      <td key={it.id}><Link href={`/products/${encodeURIComponent(it.id)}`} className={styles.go}>ดูรายละเอียด</Link></td>
                     ))}
                   </tr>
                 </tbody>
               </table>
-            </div>
-
-            {/* มือถือ: การ์ดซ้อน (stacked) — ตารางแนวนอนอ่านยากบนจอเล็ก */}
-            <div className="space-y-4 md:hidden">
-              {items.map((it) => (
-                <div key={it.id} className="rounded-2xl border border-border-default bg-white p-4">
-                  <div className="mb-3 flex items-center gap-3">
-                    <span className="relative flex h-16 w-16 flex-shrink-0 items-center justify-center overflow-hidden rounded-xl bg-bg-subtle">
-                      {it.imageUrl ? <Image src={it.imageUrl} alt={it.productName} fill loader={stockImageLoader} placeholder="blur" blurDataURL={IMAGE_BLUR_DATA_URL} sizes="64px" className="object-contain p-1" /> : <Smartphone size={26} className="text-text-disabled" />}
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <p className="line-clamp-2 font-semibold text-text-heading">{it.productName}</p>
-                      <button onClick={() => remove(it.id)} className="mt-0.5 inline-flex items-center gap-1 text-xs text-text-muted hover:text-error-text"><X size={12} /> เอาออก</button>
-                    </div>
-                  </div>
-                  <dl className="divide-y divide-border-subtle">
-                    {ATTRS.map((a) => (
-                      <div key={a.label} className="grid grid-cols-2 gap-2 py-1.5">
-                        <dt className="text-text-muted">{a.label}</dt>
-                        <dd className="text-right text-text-heading">{a.render(it)}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                  <Link href={`/products/${encodeURIComponent(it.id)}`} className="btn-primary mt-3 flex w-full justify-center py-2 text-sm">ดูรายละเอียด</Link>
-                </div>
-              ))}
             </div>
           </>
         )}

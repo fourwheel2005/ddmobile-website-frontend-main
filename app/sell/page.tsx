@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Camera, HandCoins, Zap } from "lucide-react";
+import styles from "@/components/service/Service.module.css";
 import ServiceHero from "@/components/service/ServiceHero";
 import ServiceRequestForm from "@/components/service/ServiceRequestForm";
 import { SERVICES } from "@/lib/services";
@@ -11,8 +12,9 @@ export const metadata: Metadata = {
 
 export default function SellPage() {
   return (
-    <div className="page-wrapper min-h-screen bg-bg-base">
+    <div className={styles.page}>
       <ServiceHero
+        service="SELL"
         badge="ประเมินราคาฟรี · รับเงินสด"
         title={SERVICES.SELL.label}
         highlight="ขาย iPhone / iPad ได้ราคาดี"
@@ -23,10 +25,8 @@ export default function SellPage() {
           { icon: HandCoins, t: "รับเงินสด", d: "ตกลงราคาแล้วรับเงินทันที" },
         ]}
       />
-      <section className="container-dd py-8 md:py-12">
-        <div className="mx-auto max-w-3xl">
-          <ServiceRequestForm initialServices={["SELL"]} />
-        </div>
+      <section id="service-request" className={styles.serviceBody}>
+        <ServiceRequestForm initialServices={["SELL"]} />
       </section>
     </div>
   );

@@ -1,50 +1,44 @@
 "use client";
+
 import Link from "next/link";
 import Image from "next/image";
 import { Scale, X, Smartphone } from "lucide-react";
 import { useCompare, COMPARE_MAX } from "@/lib/useCompare";
+import { stockImageLoader } from "@/lib/imageLoader";
+import styles from "./store/Compare.module.css";
 
-/**
- * แถบลอยด้านล่าง แสดงสินค้าที่เลือกเปรียบเทียบ (S13/UX-03)
- * โชว์เมื่อเลือกอย่างน้อย 1 · ปุ่ม "เปรียบเทียบ" เปิดใช้เมื่อ ≥2 (เทียบตัวเดียวไม่มีความหมาย)
- */
-export default function CompareBar({ catalog }: { catalog: Array<{ id: string; productName: string; imageUrl: string | null }> }) {
+type Choice = { id: string; productName: string; imageUrl: string | null; storage?: string | null; color?: string | null };
+
+export default function CompareBar({ catalog, loading }: { catalog: Choice[]; loading: boolean }) {
   const { ids, count, remove, clear } = useCompare();
-  if (count === 0) return null;
-
-  const chosen = ids.map((id) => catalog.find((c) => c.id === id)).filter(Boolean) as typeof catalog;
+  if (!count) return null;
+  const chosen = ids.map(id => catalog.find(item => item.id === id));
+  const ready = chosen.filter(Boolean).length >= 2;
+  const text = `เปรียบเทียบ (${count}/${COMPARE_MAX})`;
 
   return (
-    <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border-default bg-white/95 shadow-[0_-4px_20px_rgba(0,0,0,0.08)] backdrop-blur">
-      <div className="container-dd flex items-center gap-3 py-3">
-        <span className="hidden items-center gap-1.5 text-sm font-semibold text-text-heading sm:flex">
-          <Scale size={16} className="text-yellow-hover" /> เปรียบเทียบ
-        </span>
-
-        <ul className="flex flex-1 items-center gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          {chosen.map((c) => (
-            <li key={c.id} className="flex flex-shrink-0 items-center gap-1.5 rounded-full border border-border-default bg-bg-subtle py-1 pl-1 pr-2">
-              <span className="flex h-7 w-7 items-center justify-center overflow-hidden rounded-full bg-white">
-                {c.imageUrl ? <Image src={c.imageUrl} alt={c.productName} width={28} height={28} sizes="28px" className="h-full w-full object-contain p-0.5" /> : <Smartphone size={14} className="text-text-disabled" />}
-              </span>
-              <span className="max-w-[9rem] truncate text-xs font-medium text-text-heading">{c.productName}</span>
-              <button onClick={() => remove(c.id)} aria-label={`เอา ${c.productName} ออกจากการเปรียบเทียบ`} className="rounded-full p-0.5 text-text-muted hover:text-text-heading">
-                <X size={13} />
-              </button>
-            </li>
-          ))}
+    <section data-compare-bar className={styles.bar} aria-label="สินค้าที่เลือกเปรียบเทียบ">
+      <div>
+        <Scale className={styles.symbol} size={22} aria-hidden />
+        <ul>
+          {ids.map((id, i) => {
+            const item = chosen[i];
+            const name = item ? [item.productName, item.storage, item.color].filter(Boolean).join(" · ")
+              : loading ? "กำลังโหลด…" : "ไม่พบสินค้า";
+            return (
+              <li key={id}>
+                <button onClick={() => remove(id)} aria-label={`เอา ${name} ออกจากการเปรียบเทียบ`} title={`นำออก · ${name}`}>
+                  {item?.imageUrl ? <Image src={item.imageUrl} loader={stockImageLoader} alt="" width={32} height={36} /> : <Smartphone size={18} />}
+                  <span>{name}</span><X size={15} aria-hidden />
+                </button>
+              </li>
+            );
+          })}
         </ul>
-
-        <button onClick={clear} className="hidden flex-shrink-0 text-xs font-medium text-text-muted hover:text-text-heading sm:block">ล้าง</button>
-        <Link
-          href="/compare"
-          aria-disabled={count < 2}
-          onClick={(e) => { if (count < 2) e.preventDefault(); }}
-          className={`flex-shrink-0 rounded-full px-4 py-2 text-sm font-bold transition-colors ${count < 2 ? "cursor-not-allowed bg-bg-subtle text-text-disabled" : "bg-yellow text-on-yellow hover:bg-yellow-hover"}`}
-        >
-          เปรียบเทียบ ({count}/{COMPARE_MAX})
-        </Link>
+        <button className={styles.clear} onClick={clear}>ล้าง</button>
+        {ready ? <Link className={styles.go} prefetch={false} href="/compare">{text}</Link>
+          : <button className={styles.go} disabled>{text}</button>}
       </div>
-    </div>
+    </section>
   );
 }

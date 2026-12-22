@@ -1,63 +1,83 @@
 "use client";
 import { useEffect } from "react";
 import { ExternalLink, Facebook, Loader2 } from "lucide-react";
-import SocialReviewCard, { useImageLightbox, useSocialReviews } from "@/components/reviews/SocialReviewCard";
-import { ReviewPhotoGallery, useReviewPhotos } from "@/components/reviews/ReviewPhotos";
+import SocialReviewCard, { useSocialReviews } from "./SocialReviewCard";
+import { ReviewPhotoGallery, useReviewPhotos } from "./ReviewPhotos";
+import { useReviewViewer } from "./useReviewViewer";
+import ReviewRail from "./ReviewRail";
 import { sectionSourceUrl } from "@/lib/socialReviews";
+import styles from "./Reviews.module.css";
 
-/**
- * หน้า /reviews: ภาพจากลูกค้าจริง (#photos) + รีวิวจากเพจโซเชียลทั้งหมด (#facebook, เรียงตามที่แอดมินจัด) แบบก่ออิฐ
- * โหลดไม่ได้/ยังไม่มี = ไม่แสดงส่วนนั้น (ส่วนรีวิวผู้ซื้อบนเว็บยังอยู่)
- */
 export default function SocialReviewsWall() {
-  const { data, state } = useSocialReviews();
+  const { data, state, retry } = useSocialReviews();
   const photos = useReviewPhotos();
-  const { open, lightbox } = useImageLightbox();
-  const loading = state === "loading";
+  const { open, lightbox } = useReviewViewer(photos);
+  const reviews = data?.reviews ?? [];
 
-  // มาจากปุ่มหน้าแรก (/reviews#facebook, #photos) — ส่วนนี้โหลดทีหลัง เบราว์เซอร์จึงเลื่อนหา anchor ไม่เจอเอง
+  // Re-align direct links while the content above them is loading, but never fight manual scrolling.
   useEffect(() => {
-    if (loading) return;
-    const id = window.location.hash.slice(1);
-    if (id === "facebook" || id === "photos") document.getElementById(id)?.scrollIntoView();
-  }, [loading]);
+    const align = () => {
+      const id = window.location.hash.slice(1);
+      if (["photos", "facebook", "verified"].includes(id)) {
+        document.getElementById(id)?.scrollIntoView({ behavior: "instant" });
+      }
+    };
+    const observer = new ResizeObserver(align);
+    const stop = () => observer.disconnect();
+    for (const id of ["photos", "facebook"]) {
+      const section = document.getElementById(id);
+      if (section) observer.observe(section);
+    }
+    window.addEventListener("wheel", stop, { passive: true });
+    window.addEventListener("touchstart", stop, { passive: true });
+    window.addEventListener("pointerdown", stop);
+    window.addEventListener("keydown", stop);
+    return () => {
+      stop();
+      window.removeEventListener("wheel", stop);
+      window.removeEventListener("touchstart", stop);
+      window.removeEventListener("pointerdown", stop);
+      window.removeEventListener("keydown", stop);
+    };
+  }, []);
 
-  const hasReviews = !!data && data.count > 0;
-  if (!hasReviews && photos.length === 0) return null;
+  const source = (
+    <a href={sectionSourceUrl(reviews)} target="_blank" rel="noopener noreferrer">
+      ดูต้นฉบับบน Facebook <ExternalLink size={14} aria-hidden />
+    </a>
+  );
+  const title = <h2 id="facebook-reviews-title"><Facebook size={23} color="#1877f2" aria-hidden /> รีวิวจากเพจ Facebook</h2>;
 
   return (
-    <div className="space-y-12">
+    <>
       <ReviewPhotoGallery photos={photos} onOpen={open} />
-
-      {loading && <div className="flex items-center justify-center gap-2 text-sm text-text-muted" role="status">
-        <Loader2 size={18} className="animate-spin" /> กำลังโหลดรีวิวจาก Facebook…
-      </div>}
-      {hasReviews && (
-        <section id="facebook" aria-labelledby="facebook-reviews-title" className="scroll-mt-24">
-          <div className="mb-5 flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-end">
-            <div>
-              <h2 id="facebook-reviews-title" className="flex items-center gap-2 text-xl font-bold text-text-heading md:text-2xl">
-                <Facebook size={24} className="text-[#1877F2]" aria-hidden /> รีวิวจากเพจ Facebook
-              </h2>
-              <p className="mt-1 text-sm text-text-muted">
-                {data.count.toLocaleString()} รีวิว · ข้อความตามต้นฉบับ ย่อชื่อเพื่อความเป็นส่วนตัว
-              </p>
-            </div>
-            <a href={sectionSourceUrl(data.reviews)} target="_blank" rel="noopener noreferrer"
-               className="inline-flex items-center gap-1.5 rounded-full border border-border-default bg-white px-4 py-2 text-sm font-semibold text-text-heading transition-colors hover:border-yellow">
-              ดูต้นฉบับบน Facebook <ExternalLink size={14} aria-hidden />
-            </a>
-          </div>
-          <ul className="columns-1 gap-4 sm:columns-2 lg:columns-3">
-            {data.reviews.map((r) => (
-              <li key={r.id} className="mb-4 break-inside-avoid">
-                <SocialReviewCard review={r} onImage={open} />
+      <section id="facebook" aria-labelledby="facebook-reviews-title">
+        {data && data.count > 0 && reviews.length > 0 ? (
+          <ReviewRail title={title}
+            description={<>{data.count.toLocaleString("th-TH")} รีวิวบนโซเชียล · ย่อชื่อเพื่อความเป็นส่วนตัว {source}</>}>
+            {reviews.map(review => (
+              <li key={review.id}>
+                <SocialReviewCard review={review} onImage={url => open(url, null, review.images)} />
               </li>
             ))}
-          </ul>
-        </section>
-      )}
+          </ReviewRail>
+        ) : (
+          <>
+            {title}
+            <div className={styles.empty} role="status">
+              {state === "loading" ? <><Loader2 size={18} className="animate-spin" /> กำลังโหลดรีวิวจาก Facebook…</> :
+                <>
+                  {state === "error" ? <>
+                    โหลดรีวิวจากเพจไม่สำเร็จ
+                    <button type="button" className="min-h-11 font-bold underline" onClick={retry}>ลองอีกครั้ง</button>
+                  </> : "ยังไม่มีรีวิวจากเพจที่เปิดแสดง"}
+                </>}
+              {source}
+            </div>
+          </>
+        )}
+      </section>
       {lightbox}
-    </div>
+    </>
   );
 }

@@ -8,6 +8,8 @@ import { LINE_URL, TEL, TEL_HREF, FACEBOOK_URL, TIKTOK_URL, INSTAGRAM_URL } from
 import { useCookieConsent } from "@/context/CookieConsentContext";
 import CompanyInfo from "@/components/CompanyInfo";
 
+import { requestIntent } from "./IntentGate";
+import { SERVICES } from "@/lib/services";
 import TikTokIcon from "./TikTokIcon";
 
 /** Footer กลาง — โชว์ทุกหน้า (ยกเว้นหลังบ้าน /admin ที่เป็น app shell เต็มจอ) */
@@ -17,7 +19,7 @@ export default function Footer() {
   if (pathname?.startsWith("/admin") || isChromelessPath(pathname)) return null;   // Landing มี footer สั้นของตัวเอง
 
   return (
-    <footer className="border-t border-border-default bg-bg-subtle pt-12 pb-10">
+    <footer className="border-t border-border-default bg-bg-subtle pt-12 pb-[calc(88px+env(safe-area-inset-bottom))] md:pb-10">
       <div className="container-dd grid grid-cols-1 gap-8 sm:grid-cols-2 md:grid-cols-4">
         <div className="md:col-span-2">
           <Link href="/" className="mb-4 inline-block">
@@ -33,6 +35,19 @@ export default function Footer() {
             <li><Link href="/" className="hover:text-yellow-hover">หน้าหลัก</Link></li>
             <li><Link href="/products" className="hover:text-yellow-hover">สินค้าทั้งหมด</Link></li>
             <li><Link href="/installments" className="hover:text-yellow-hover">ขั้นตอนการผ่อน</Link></li>
+            <li><Link href={SERVICES.SELL.href} className="hover:text-yellow-hover">{SERVICES.SELL.label}</Link></li>
+            <li><Link href={SERVICES.BALLOON.href} className="hover:text-yellow-hover">{SERVICES.BALLOON.label}</Link></li>
+            {!pathname.startsWith("/review/") && (
+              <li>
+                <button type="button" className="font-semibold text-yellow-text hover:underline"
+                  onClick={event => {
+                    event.currentTarget.focus({ preventScroll: true });
+                    requestIntent();
+                  }}>
+                  เลือกบริการที่สนใจ
+                </button>
+              </li>
+            )}
             <li><Link href="/reviews" className="hover:text-yellow-hover">รีวิวจากลูกค้า</Link></li>
             <li><Link href="/contact" className="hover:text-yellow-hover">ติดต่อเรา</Link></li>
           </ul>

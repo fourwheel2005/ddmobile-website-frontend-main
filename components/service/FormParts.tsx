@@ -1,13 +1,15 @@
 "use client";
-import { useId, type ReactNode } from "react";
+import { createContext, useContext, useId, type ReactNode } from "react";
 import { Check } from "lucide-react";
+import type { RequestIssue } from "@/lib/serviceRequest";
+import styles from "./Service.module.css";
 import type { Choice } from "@/lib/tradeIn";
 
 /* ---------- ชิ้นส่วนฟอร์มที่ใช้ร่วม (ขายเครื่อง / ผ่อนเครื่อง / ผ่อนบอลลูน) ---------- */
 
 export function FormCard({ step, title, children }: { step: number; title: string; children: ReactNode }) {
   return (
-    <div className="card-dd">
+    <div className={styles.card}>
       <div className="mb-4 flex items-center gap-3">
         <span className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-yellow text-sm font-bold text-on-yellow">{step}</span>
         <h2 className="text-lg font-bold text-text-heading">{title}</h2>
@@ -17,10 +19,19 @@ export function FormCard({ step, title, children }: { step: number; title: strin
   );
 }
 
-export function Field({ label, children }: { label: string; children: ReactNode }) {
+export const IssueContext = createContext<RequestIssue | null>(null);
+
+export function Field({ label, field, children }: {
+  label?: string; field?: RequestIssue["field"]; children: ReactNode;
+}) {
+  const issue = useContext(IssueContext);
+  const error = issue && issue.field === field ? issue.message : null;
+  const id = useId();
   return (
-    <div>
-      <p className="mb-2 text-sm font-semibold text-text-heading">{label}</p>
+    <div role="group" data-field={field} aria-labelledby={label ? id : undefined}
+      data-invalid={error ? true : undefined} aria-describedby={error ? id + "-error" : undefined}>
+      {label && <p id={id} className="mb-2 text-sm font-semibold text-text-heading">{label}</p>}
+      {error && <p role="alert" id={id + "-error"} className="mb-2 text-sm font-semibold text-error-text">{error}</p>}
       {children}
     </div>
   );

@@ -105,7 +105,7 @@ export default function NotificationBell() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}
             transition={{ duration: 0.16 }}
-            className="absolute right-0 z-50 mt-2 w-80 max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-border-default bg-white shadow-lg"
+            className="fixed right-4 top-[60px] z-50 mt-2 w-80 md:absolute md:right-0 md:top-auto max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-border-default bg-white shadow-lg"
           >
             <div className="flex items-center justify-between border-b border-border-default px-4 py-3">
               <span className="font-bold text-text-heading">การแจ้งเตือน</span>
@@ -115,7 +115,7 @@ export default function NotificationBell() {
                 </button>
               )}
             </div>
-            <div className="max-h-96 overflow-y-auto">
+            <div className="max-h-[min(24rem,calc(100dvh-10rem))] overflow-y-auto">
               {items.length === 0 ? (
                 <p className="px-4 py-10 text-center text-sm text-text-muted">ยังไม่มีการแจ้งเตือน</p>
               ) : (
