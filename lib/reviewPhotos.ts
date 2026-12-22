@@ -3,7 +3,7 @@
  * backend: GET /review-photos (สาธารณะ เฉพาะที่เปิดแสดง ตามลำดับ) · /admin/review-photos/** (จัดการ)
  * แสดง: แถบรูปเลื่อนวนหน้าแรก + แกลเลอรีหน้า /reviews
  */
-export interface ReviewPhoto { id: number; url: string; width: number; height: number; caption: string | null; }
+export interface ReviewPhoto { id: number; url: string; thumbnail?: string; width: number; height: number; caption: string | null; }
 export interface ReviewPhotoList { photos: ReviewPhoto[]; }
 export interface AdminReviewPhoto extends ReviewPhoto { visible: boolean; sortOrder: number; }
 export interface AdminReviewPhotoList { maxPhotos: number; photos: AdminReviewPhoto[]; }
@@ -31,3 +31,21 @@ export function loopSet<T extends { id: number }>(photos: T[]): { key: string; p
 export function loopDuration(tiles: number): number {
   return Math.max(30, Math.round(tiles * 4.5));
 }
+
+// ภาพแชทที่ปิดข้อมูลลูกค้าแล้ว ใช้ id ติดลบแยกจากรูปในระบบหลังบ้าน
+const albumSizes = [
+  [1021, 1415], [1166, 682], [1099, 1265], [811, 871],
+  [804, 780], [1015, 990], [810, 1377], [1184, 930],
+  [782, 1289], [782, 1459], [909, 1240], [758, 240],
+  [908, 1090], [908, 1244], [801, 755], [798, 341],
+  [1210, 713], [1189, 286], [811, 730], [408, 1390],
+  [689, 1048], [784, 617], [811, 747], [811, 1503],
+  [903, 632], [1147, 668], [811, 555], [1157, 951],
+  [810, 639], [811, 1066], [809, 681], [810, 430],
+] as const;
+
+export const chatReviews: ReviewPhoto[] = albumSizes.map(([width, height], index) => {
+  const number = index + 1;
+  const base = `/images/reviews/2026-12-22/${String(number).padStart(2, "0")}`;
+  return { id: -number, url: base + ".webp", thumbnail: base + "-sm.webp", width, height, caption: null };
+});

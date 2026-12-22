@@ -1,5 +1,6 @@
+import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { loopDuration, loopSet, tileAspect } from "./reviewPhotos";
+import { chatReviews, loopDuration, loopSet, tileAspect } from "./reviewPhotos";
 
 describe("tileAspect — กรอบรูปในแถบเลื่อน", () => {
   it("ใช้สัดส่วนจริงในช่วงปกติ", () => {
@@ -29,5 +30,19 @@ describe("loopSet — ชุดรูปหนึ่งรอบ", () => {
   it("ความเร็ว ~4.5 วิ/รูป ขั้นต่ำ 30 วิ", () => {
     expect(loopDuration(4)).toBe(30);
     expect(loopDuration(20)).toBe(90);
+  });
+});
+
+describe("ภาพรีวิวแชทที่ปิดข้อมูลส่วนตัว", () => {
+  it("เรียงครบ 32 ภาพ มีรูปย่อและรูปเต็มทุกใบ และ id ไม่ชนรูปหลังบ้าน", () => {
+    expect(chatReviews).toHaveLength(32);
+    expect(new Set(chatReviews.map(p => p.url)).size).toBe(32);
+    chatReviews.forEach((photo, i) => {
+      expect(photo.id).toBe(-i - 1);
+      expect(photo.width).toBeGreaterThan(0);
+      expect(photo.height).toBeGreaterThan(0);
+      expect(existsSync("public" + photo.url)).toBe(true);
+      expect(existsSync("public" + photo.thumbnail)).toBe(true);
+    });
   });
 });

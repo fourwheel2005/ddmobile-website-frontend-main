@@ -13,7 +13,7 @@ export default function SocialReviewsWall() {
   const { data, state } = useSocialReviews();
   const photos = useReviewPhotos();
   const { open, lightbox } = useImageLightbox();
-  const loading = state === "loading" || photos === null;
+  const loading = state === "loading";
 
   // มาจากปุ่มหน้าแรก (/reviews#facebook, #photos) — ส่วนนี้โหลดทีหลัง เบราว์เซอร์จึงเลื่อนหา anchor ไม่เจอเอง
   useEffect(() => {
@@ -22,13 +22,6 @@ export default function SocialReviewsWall() {
     if (id === "facebook" || id === "photos") document.getElementById(id)?.scrollIntoView();
   }, [loading]);
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center gap-2 py-10 text-sm text-text-muted" aria-busy="true">
-        <Loader2 size={18} className="animate-spin" /> กำลังโหลดรีวิว…
-      </div>
-    );
-  }
   const hasReviews = !!data && data.count > 0;
   if (!hasReviews && photos.length === 0) return null;
 
@@ -36,6 +29,9 @@ export default function SocialReviewsWall() {
     <div className="space-y-12">
       <ReviewPhotoGallery photos={photos} onOpen={open} />
 
+      {loading && <div className="flex items-center justify-center gap-2 text-sm text-text-muted" role="status">
+        <Loader2 size={18} className="animate-spin" /> กำลังโหลดรีวิวจาก Facebook…
+      </div>}
       {hasReviews && (
         <section id="facebook" aria-labelledby="facebook-reviews-title" className="scroll-mt-24">
           <div className="mb-5 flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-end">
