@@ -12,6 +12,7 @@ import {
 import Link from "next/link";
 import toast from "react-hot-toast";
 import StockInventory from "@/components/StockInventory";
+import DbdLogo from "@/components/DbdLogo";
 import NotificationBell from "@/components/NotificationBell";
 import SalesLogs from "@/components/SalesLogs";
 import InstallmentManager from "@/components/InstallmentManager";
@@ -701,6 +702,7 @@ export default function AdminDashboard() {
               {activeMenu === "คำขอขาย/บอลลูน" && <TradeInRequests />}
             </>
           )}
+          <DbdLogo />
         </div>
       </main>
 

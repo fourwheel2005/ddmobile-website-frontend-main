@@ -1,5 +1,6 @@
 "use client";
 
+import DbdLogo from "@/components/DbdLogo";
 import Image from "next/image";
 import { ArrowUpRight, ClipboardList, Facebook, Globe, Instagram, MessageCircle, Phone, Share2, Star } from "lucide-react";
 import toast from "react-hot-toast";
@@ -72,6 +73,7 @@ export default function StoreLinks({ links }: { links: readonly StoreLink[] }) {
           })}
         </ul>
         <a href="/privacy" className="mt-7 inline-block text-sm text-stone-600 underline underline-offset-4">นโยบายความเป็นส่วนตัว</a>
+        <DbdLogo />
       </div>
     </div>
   );

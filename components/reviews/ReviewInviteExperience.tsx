@@ -80,7 +80,7 @@ export default function ReviewInviteExperience({ token, initial }: { token: stri
 
       {/* ปิดป๊อปอัพไปแล้วแต่ยังไม่รีวิว → ปุ่มลอยกลางล่างเปิดกลับ (อยู่ใต้แบนเนอร์คุกกี้ z-95 — ไม่ทับปุ่มยินยอม) */}
       {!open && canWrite && (
-        <div className="pointer-events-none fixed inset-x-0 bottom-[calc(76px+env(safe-area-inset-bottom))] z-[94] flex justify-center px-4 md:bottom-8">
+        <div data-review-action className="pointer-events-none fixed inset-x-0 bottom-[calc(76px+env(safe-area-inset-bottom))] z-[94] flex justify-center px-4 md:bottom-8">
           <button type="button" onClick={() => setOpen(true)}
                   className="btn-primary pointer-events-auto h-12 rounded-full px-7 shadow-[0_12px_32px_rgba(255,212,0,0.45)]">
             <PenLine size={18} /> เขียนรีวิวของคุณ

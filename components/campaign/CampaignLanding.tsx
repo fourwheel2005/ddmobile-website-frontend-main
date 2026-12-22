@@ -15,6 +15,7 @@ import {
   countdownParts, hasOffer, mediaById, resolveLink, withDefaults,
   type CampaignButton, type CampaignContent, type CampaignMedia, type ImageItem, type ServiceIcon,
 } from "@/lib/campaign";
+import DbdLogo from "@/components/DbdLogo";
 import CompanyInfo from "@/components/CompanyInfo";
 
 interface Props {
@@ -440,6 +441,7 @@ function LandingFooter() {
         <button type="button" onClick={openPreferences} className="underline-offset-2 hover:underline">ตั้งค่าคุกกี้</button>
         <span suppressHydrationWarning>© {new Date().getFullYear()} DD Mobile</span>
       </p>
+      <DbdLogo />
     </footer>
   );
 }

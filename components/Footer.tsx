@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { Facebook, Instagram, MessageCircle, Phone } from "lucide-react";
 import { LINE_URL, TEL, TEL_HREF, FACEBOOK_URL, TIKTOK_URL, INSTAGRAM_URL } from "@/lib/contact";
 import { useCookieConsent } from "@/context/CookieConsentContext";
+import DbdLogo from "@/components/DbdLogo";
 import CompanyInfo from "@/components/CompanyInfo";
 
 import { requestIntent } from "./IntentGate";
@@ -102,6 +103,7 @@ export default function Footer() {
           จัดการคุกกี้
         </button>
       </div>
+      <DbdLogo />
     </footer>
   );
 }

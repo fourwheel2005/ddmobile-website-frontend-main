@@ -1,5 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
+import DbdLogo from "@/components/DbdLogo";
 import CompanyInfo from "@/components/CompanyInfo";
 import { leadEndpoint, META_URL } from "@/lib/metaLeads";
 import CallbackForm from "./CallbackForm";
@@ -42,6 +43,7 @@ export default async function MetaPage() {
         <footer className="mt-6 px-2 text-center text-xs text-stone-600">
           <CompanyInfo />
           <a href="/contact" className="inline-block py-3 underline">ติดต่อร้าน</a>
+          <DbdLogo />
         </footer>
       </div>
     </div>

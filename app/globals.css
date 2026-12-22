@@ -687,6 +687,17 @@ html:has([data-compare-bar]) { scroll-padding-bottom: calc(142px + env(safe-area
   main:has([data-compare-bar]) ~ [data-floating-actions] { bottom: 100px; }
 }
 
+/* Leave the bottom of the footer visible above fixed actions at the end of the page. */
+main:has([data-compare-bar], [data-review-action]) + footer {
+  padding-bottom: calc(154px + env(safe-area-inset-bottom));
+}
+@media (min-width: 768px) {
+  main:has([data-compare-bar], [data-review-action]) + footer { padding-bottom: 102px; }
+}
+@media (max-width: 767px) {
+  main:has([data-plan-bar]) + footer { padding-bottom: calc(194px + env(safe-area-inset-bottom)); }
+}
+
 /* The payment controls occupy the right column. Keep both floating shortcuts clear of them. */
 @media (min-width: 768px) and (max-width: 1450px) {
   main:has(#installment-box) ~ [data-floating-actions] { left: 20px; right: auto; align-items: flex-start; }
