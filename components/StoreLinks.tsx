@@ -1,11 +1,10 @@
 "use client";
 
 import Image from "next/image";
-import { ArrowUpRight, ClipboardList, Copy, Facebook, Globe, Instagram, MessageCircle, Phone, Share2, Star } from "lucide-react";
+import { ArrowUpRight, ClipboardList, Facebook, Globe, Instagram, MessageCircle, Phone, Share2, Star } from "lucide-react";
 import toast from "react-hot-toast";
 import { copyText } from "@/lib/clipboard";
-import { LINE_ID } from "@/lib/contact";
-import { type StoreLink, storeDestination, storeLinkUrl } from "@/lib/storeLinks";
+import { type StoreLink, storeLinkUrl } from "@/lib/storeLinks";
 import TikTokIcon from "./TikTokIcon";
 import styles from "./StoreLinks.module.css";
 
@@ -13,11 +12,6 @@ const icons = {
   line: MessageCircle, plan: ClipboardList, reviews: Star, facebook: Facebook,
   tiktok: TikTokIcon, instagram: Instagram, phone: Phone, web: Globe,
 };
-
-async function copyLineId() {
-  if (await copyText(LINE_ID)) toast.success("คัดลอก LINE ID แล้ว");
-  else window.prompt("คัดลอก LINE ID แล้วค้นหาใน LINE", LINE_ID);
-}
 
 async function share() {
   const url = storeLinkUrl(window.location.origin);
@@ -49,31 +43,15 @@ export default function StoreLinks({ links }: { links: readonly StoreLink[] }) {
           {social.map(({ id, name, href }) => {
             if (id !== "facebook" && id !== "instagram" && id !== "tiktok" && id !== "line") return null;
             const Icon = icons[id];
-            return <a key={id} href={storeDestination({ id, href })} aria-label={name} className="grid size-11 place-items-center rounded-full bg-white shadow-sm motion-safe:hover:-translate-y-1"><Icon className="size-[22px]" /></a>;
+            return <a key={id} href={href} aria-label={name} className="grid size-11 place-items-center rounded-full bg-white shadow-sm motion-safe:hover:-translate-y-1"><Icon className="size-[22px]" /></a>;
           })}
         </nav>}
         <ul className="mt-4 grid gap-3">
           {links.map(({ id, name, href }, index) => {
-            const destination = storeDestination({ id, href });
-            const directChat = destination !== href;
             const Icon = id === "shop" ? null : icons[id];
             return (
               <li key={index} className={styles.item} style={{ animationDelay: index * 45 + "ms" }}>
-                {directChat ? (
-                  <div className="rounded-[20px] bg-white shadow-sm">
-                    <a href={destination} className={styles.chat}>
-                      <MessageCircle className="size-6 shrink-0" />
-                      <span className="min-w-0 px-2 wrap-anywhere">{name}</span>
-                      <ArrowUpRight className="size-5 shrink-0" />
-                    </a>
-                    <div className="flex flex-wrap items-center justify-center gap-x-4 px-2 py-1 text-sm">
-                      <a href={href} className="inline-flex min-h-11 items-center font-semibold text-green-800 underline underline-offset-4">เพิ่มเพื่อน</a>
-                      <button onClick={copyLineId} className="inline-flex min-h-11 items-center gap-1.5 font-medium">
-                        <Copy size={15} /> คัดลอก {LINE_ID}
-                      </button>
-                    </div>
-                  </div>
-                ) : Icon ? (
+                {Icon ? (
                   <a href={href} className={styles.card}>
                     <Icon className="size-6" />
                     <span className="min-w-0 px-2 wrap-anywhere">{name}</span>
