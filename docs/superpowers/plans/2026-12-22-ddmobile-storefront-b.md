@@ -107,8 +107,8 @@ node_modules/.bin/tsc --noEmit --incremental false
 
 **ข้อมูลเข้าและออก** แยกสินค้าที่แนะนำ 4 ชิ้นแรกจากข้อมูลทั้งหมดที่ใช้หาเครื่องตามงบ ไม่เปลี่ยนลำดับสินค้า ใช้ `buildInstLookup` กับราคาและสต็อกเดิม สไลด์จำลองไม่มีรหัสสินค้า
 
-- [ ] 02.1 สร้างกรณีทดสอบค่าเวลาเทียม ก่อนปิด IntentGate ต้องไม่เลื่อน สลับทุก 6,500 ms หลังปิดครบ 4 ตำแหน่งกลับที่เดิม หยุดได้เมื่อกดพัก ออกจากจอ หรือซ่อนแท็บ ภาพ Duo กดแล้วเปิดตัวดูภาพ ไม่มีปุ่มซื้อ
-- [ ] 02.2 ใช้กริดด้านล่างที่ความกว้างตั้งแต่ 971 px ทางลัดขนาด 210 px ห่างภาพหลัก 16 px ภาพสีเหลืองพร้อมวงสีอ่อนและเครื่องสีส้ม บนจอเล็กให้ภาพมาก่อนทางลัด กำหนดชื่อปุ่ม “เลือกรุ่นตามงบ” และ “ดูสินค้าทั้งหมด” ให้มีหน้าที่ต่างกัน
+- [x] 02.1 สร้างกรณีทดสอบค่าเวลาเทียม ก่อนปิด IntentGate ต้องไม่เลื่อน สลับทุก 6,500 ms หลังปิดครบ 4 ตำแหน่งกลับที่เดิม หยุดได้เมื่อกดพัก ออกจากจอ หรือซ่อนแท็บ ภาพ Duo กดแล้วเปิดตัวดูภาพ ไม่มีปุ่มซื้อ
+- [x] 02.2 ใช้กริดด้านล่างที่ความกว้างตั้งแต่ 971 px ทางลัดขนาด 210 px ห่างภาพหลัก 16 px ภาพสีเหลืองพร้อมวงสีอ่อนและเครื่องสีส้ม บนจอเล็กให้ภาพมาก่อนทางลัด กำหนดชื่อปุ่ม “เลือกรุ่นตามงบ” และ “ดูสินค้าทั้งหมด” ให้มีหน้าที่ต่างกัน
 
 ```css
 .market { display: grid; gap: 16px; width: min(1280px, 94%); margin: 24px auto 0 }
@@ -120,11 +120,30 @@ node_modules/.bin/tsc --noEmit --incremental false
 }
 ```
 
-- [ ] 02.3 ให้ FeaturedPhones ใช้ `type Slide = { kind: "product"; id: string; name: string } | { kind: "duo" }` กับรุ่น 17 Pro Max, Duo, Air, 16 ตามลำดับ ข้ามรุ่นที่จับคู่แคตตาล็อกไม่ได้ แสดงลิงก์ชื่อรุ่นจาก ID ที่เลือกจริง หลีกเลี่ยงการผูกเฉพาะชื่อเมื่อมีหลายความจุหรือสภาพ ใช้ภาพที่ตรงรุ่นและสี
-- [ ] 02.4 คงการหมุน/กาง 90 เฟรมของ HeroPhone แยกการลากมุมเครื่องในตัวดูจากการปัดเปลี่ยนรุ่นด้านนอก เลือกเฟรมตามจอและโหมดประหยัดข้อมูล เคารพ reduced motion รองรับปุ่มลูกศรและเล่น/พัก
-- [ ] 02.5 คงสินค้าแนะนำ โปรโมชัน ขั้นตอนผ่อน คลิป ข้อมูลร้าน แกลเลอรี รีวิวเพจ รีวิวผู้ซื้อ และ LINE ตรวจทั้งเมื่อมีและไม่มีข้อมูล แสดงสินค้าแนะนำ 4 คอลัมน์บนจอกว้าง ลิงก์ภาพลูกค้าต้องไป `/reviews#photos`
-- [ ] 02.6 ตรวจ `node_modules/.bin/vitest run components/store/FeaturedPhones.test.tsx components/HeroPhone.test.ts lib/reviewPhotos.test.ts` ตรวจการเลื่อนอัตโนมัติใน Chromium และ WebKit ก่อน commit `feat(storefront): build B home with accessible phone carousel`
+- [x] 02.3 ให้ FeaturedPhones ใช้ `type Slide = { kind: "product"; id: string; name: string } | { kind: "duo" }` กับรุ่น 17 Pro Max, Duo, Air, 16 ตามลำดับ ข้ามรุ่นที่จับคู่แคตตาล็อกไม่ได้ แสดงลิงก์ชื่อรุ่นจาก ID ที่เลือกจริง หลีกเลี่ยงการผูกเฉพาะชื่อเมื่อมีหลายความจุหรือสภาพ ใช้ภาพที่ตรงรุ่นและสี
+- [x] 02.4 คงการหมุน/กาง 90 เฟรมของ HeroPhone แยกการลากมุมเครื่องในตัวดูจากการปัดเปลี่ยนรุ่นด้านนอก เลือกเฟรมตามจอและโหมดประหยัดข้อมูล เคารพ reduced motion รองรับปุ่มลูกศรและเล่น/พัก
+- [x] 02.5 คงสินค้าแนะนำ โปรโมชัน ขั้นตอนผ่อน คลิป ข้อมูลร้าน แกลเลอรี รีวิวเพจ รีวิวผู้ซื้อ และ LINE ตรวจทั้งเมื่อมีและไม่มีข้อมูล แสดงสินค้าแนะนำ 4 คอลัมน์บนจอกว้าง ลิงก์ภาพลูกค้าต้องไป `/reviews#photos`
+- [x] 02.6 ตรวจ `node_modules/.bin/vitest run components/store/FeaturedPhones.test.tsx components/HeroPhone.test.ts lib/reviewPhotos.test.ts` ตรวจการเลื่อนอัตโนมัติใน Chromium และ WebKit ก่อน commit `feat(storefront): build B home with accessible phone carousel`
 
+
+### ผลตรวจ Session 02 บน Next.js
+
+ก่อนแก้ หน้าแรกมี HeroPhone รุ่นเดียว ปุ่มหลักทั้งคู่พาไป `/products` และตัดแคตตาล็อกเหลือ 4 เครื่องตั้งแต่รับข้อมูล รีวิวอยู่หลังข้อมูลร้าน ชุดทดสอบใหม่ตรวจไม่พบโมดูล FeaturedPhones จนเพิ่มส่วนนี้
+
+- [หน้าแรก 1366](session-02/b1366.png) · [มือถือ 390](session-02/b390.png) · [สไลด์ Duo](session-02/cycleDuo.png) · [ตัวดู 90 เฟรม](session-02/viewer.png) · [รีวิวบนมือถือ](session-02/reviews390.png)
+- แก้ `app/page.tsx` เพิ่ม `components/store/FeaturedPhones.tsx`, `FeaturedPhones.module.css` และ `FeaturedPhones.test.tsx` ใช้รูปเครื่องสีส้มในโปรเจกต์เมื่อสีตรง เลือกเครื่องจากแคตตาล็อกที่มีของและส่ง variant ไปหน้ารายละเอียดเมื่อมีรหัส ใช้ภาพจาก Stock สำหรับรุ่นอื่น ข้ามรุ่นที่ขายแล้ว จองแล้ว หมดหรือไม่มีภาพ
+- ปรับ `components/HeroPhone.tsx` ให้ตัวดูพอดีหน้าจอและมีปุ่มเลือกท่า นอกจากการลากและใช้แป้นพิมพ์ โหลดชุดเฟรมเมื่อเปิดตัวดู Duo เท่านั้น ภาพนิ่งบนหน้าแรกใช้เฟรมกางขนาด 640
+- ย้าย `SocialReviewsSection` กับ `ReviewsSection` มาต่อจากสินค้าแนะนำ ปรับหัวเรื่องใน `components/reviews/SocialReviewsSection.tsx` และเพิ่มทางเข้า `/reviews#photos` โดยคงแหล่งข้อมูลและการแยกคะแนนเดิม
+- เริ่ม `components/store/BudgetPicker.tsx` และ `BudgetPicker.test.tsx` จากข้อ 03.5 เฉพาะการใช้งานหน้าแรก แผนที่ตรงทั้งสองเพดานมาจาก `buildInstLookup` บนแคตตาล็อกเต็ม ทดสอบเลื่อนงบจาก 6 เป็น 7 รายการ ลดเหลือศูนย์และล้างกลับเป็น 6 งานหน้าเลือกสินค้าและเปรียบเทียบยังอยู่ใน Session 03
+- Chrome และ WebKit ตรวจ 14 ขนาดตามแผน ไม่พบหน้าล้นแนวนอน ตรวจหยุดรอ IntentGate วนสี่รุ่นรุ่นละ 6.5 วินาที กดพัก เล่นต่อ ออกนอกจอ กลับเข้าจอ และโหมดลดการเคลื่อนไหว ตรวจการปัดด้านนอก ลากด้านใน เลือกมุม กดลูกศร เปิดรูปรีวิว และลิงก์ variant ทดสอบกรณีซ่อนแท็บด้วยเวลาจำลอง
+- ทดสอบแบบมีข้อมูล ไม่มีข้อมูลและจำลอง HTTP 500 โดยใช้ API ในเครื่องและดักคำขอใน Playwright ตรวจแถบรูป 32 รูปและกรณีมีรูปเพิ่ม รีวิวจากเพจและผู้ซื้อ คลิปและรูปหน้าร้าน ไม่ส่งข้อความหรือทำธุรกรรมจริง ไม่ติดต่อ Supabase ใช้ขนาดจอจำลองบนเดสก์ท็อป
+- Vitest ผ่าน 244 ข้อใน 26 ไฟล์ ผ่าน ESLint ในไฟล์ที่แก้และ TypeScript ทั้งโครงการ
+
+```bash
+node_modules/.bin/vitest run lib/{chromeless,contact,commerce,services,productSearch,useCompare,installment,tradeIn,serviceRequest,reviews,socialReviews,reviewPhotos,useSavedProducts,imageLoader,roles,session,storeGallery,productOption,productClips,promo}.test.ts components/InstallmentBox.promo.test.ts components/Navbar.test.tsx context/CartContext.test.ts components/store/{FeaturedPhones,BudgetPicker}.test.tsx components/HeroPhone.test.ts
+node_modules/.bin/eslint app/page.tsx components/store/{FeaturedPhones,FeaturedPhones.test,BudgetPicker,BudgetPicker.test}.tsx components/reviews/SocialReviewsSection.tsx components/HeroPhone.tsx
+node_modules/.bin/tsc --noEmit --incremental false
+```
 
 ## Session 03 · ค้นหา กรอง เทียบ และเลือกตามงบ
 

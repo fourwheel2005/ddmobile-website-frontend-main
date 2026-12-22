@@ -33,15 +33,23 @@ export default function SocialReviewsSection() {
       <div className="container-dd">
         <Reveal>
           <div className="mb-8 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
-            <div className="max-w-xl">
+            <div className="max-w-xl border-l-[6px] border-yellow pl-4">
               <p className="section-label">{count > 0 ? "รีวิวจากเพจ Facebook ของร้าน" : "รีวิวจากลูกค้า"}</p>
               <h2 id="social-reviews-title" className="text-2xl font-bold text-text-heading md:text-3xl">
-                ลูกค้า<span className="rounded-lg bg-yellow px-2">แนะนำ</span> DD Mobile
+                เสียงจากลูกค้า <span className="whitespace-nowrap">DD Mobile</span>
               </h2>
               <p className="mt-2 text-sm text-text-muted">
                 {count > 0 ? "ข้อความจริงจากรีวิวบนเพจ Facebook ของร้าน · ย่อชื่อเพื่อความเป็นส่วนตัวของลูกค้า" : "ภาพจริงจากลูกค้าของร้าน"}
                 {count > 0 && photoCount > 0 ? " · พร้อมภาพจากลูกค้าจริง" : ""}
               </p>
+              <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
+                <Link href="/reviews" className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-text-heading px-4 text-sm font-semibold !text-white">
+                  ดูรีวิวทั้งหมด <ArrowRight size={16} />
+                </Link>
+                {photoCount > 0 && <Link href="/reviews#photos" className="inline-flex items-center gap-2 text-sm font-semibold hover:underline">
+                  ดูภาพลูกค้า {photoCount.toLocaleString()} ภาพ <ArrowRight size={16} />
+                </Link>}
+              </div>
             </div>
             {count > 0 && (
               <Link href="/reviews#facebook"

@@ -7,7 +7,7 @@ import { stockPromo } from "@/lib/promo";
 import { buildInstLookup, type InstallmentPlan, type InstallmentSerial, type InstInfo } from "@/lib/installment";
 import {
   Zap, ShieldCheck, Smartphone, CreditCard,
-  MessageCircle, ChevronRight, Sparkles, RotateCcw
+  MessageCircle, ChevronRight, Sparkles, ArrowRight, Star
 } from "lucide-react";
 import SaveProductButton from "@/components/store/SaveProductButton";
 import Link from "next/link";
@@ -15,7 +15,11 @@ import Image from "next/image";
 import { stockImageLoader, IMAGE_BLUR_DATA_URL } from "@/lib/imageLoader";
 import Reveal from "@/components/Reveal";
 import Tilt from "@/components/Tilt";
-import HeroPhone from "@/components/HeroPhone";
+import FeaturedPhones, { available, type HomeItem } from "@/components/store/FeaturedPhones";
+import BudgetPicker from "@/components/store/BudgetPicker";
+import styles from "@/components/store/FeaturedPhones.module.css";
+import { reservedLabel } from "@/lib/commerce";
+import { baht } from "@/lib/money";
 import PromoCarousel from "@/components/PromoCarousel";
 import ReviewsSection from "@/components/ReviewsSection";
 import SocialReviewsSection from "@/components/reviews/SocialReviewsSection";
@@ -23,25 +27,9 @@ import StoreTeaser from "@/components/store/StoreTeaser";
 import ProductClipsSection from "@/components/clips/ProductClipsSection";
 import { ProductGridSkeleton } from "@/components/Skeletons";
 
-interface CatalogItem {
-  id: string;
-  type: string;
-  productName: string;
-  brand: string;
-  color: string | null;
-  storage: string | null;
-  condition: string;
-  conditionLabel: string;
-  minPrice: number | null;
-  imageUrl: string | null;
-  options?: ({ storage: string | null } | null)[] | null;
-  originalMinPrice?: number | null;   // FIX-217: โปรจาก Stock — minPrice เป็นราคาโปรแล้ว
-  promoName?: string | null;
-  promoEndsAt?: string | null;
-}
-
 export default function Home() {
-  const [products, setProducts] = useState<CatalogItem[]>([]);
+  const [budget, setBudget] = useState(false);
+  const [products, setProducts] = useState<HomeItem[]>([]);
   const [plans, setPlans] = useState<InstallmentPlan[]>([]);
   const [serials, setSerials] = useState<InstallmentSerial[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -51,11 +39,11 @@ export default function Home() {
     const fetchProducts = async () => {
       try {
         const [catalog, plan, ser] = await Promise.all([
-          getCatalog<CatalogItem>(),
+          getCatalog<HomeItem>(),
           api.get("/installment/plans").catch(() => ({ data: [] })),
           api.get("/installment/serials").catch(() => ({ data: [] })),
         ]);
-        setProducts(catalog.slice(0, 4));
+        setProducts(catalog);
         setPlans(Array.isArray(plan.data) ? plan.data : []);
         setSerials(Array.isArray(ser.data) ? ser.data : []);
       } catch (error) {
@@ -71,28 +59,41 @@ export default function Home() {
   const instFor = useMemo(() => buildInstLookup(plans, serials), [plans, serials]);
 
   return (
-    <div className="page-wrapper flex min-h-screen flex-col bg-bg-base text-text-body">
+    <div className={`page-wrapper flex min-h-screen flex-col ${styles.home}`}>
+      <FeaturedPhones products={products} onBudget={() => setBudget(true)} />
+      {budget && <BudgetPicker items={products} instFor={instFor} loading={isLoading} close={() => setBudget(false)} />}
 
-      {/* ===================== HERO ===================== */}
-      <section className="bg-bg-subtle">
-        <div className="container-dd grid grid-cols-1 items-center gap-8 py-10 md:grid-cols-2 md:py-16">
-          <div>
-            <p className="section-label">DDMOBILE · ผ่อนง่ายในแบบคุณ</p>
-            <h1 className="text-[clamp(2rem,5vw,3.25rem)] font-bold leading-tight text-text-heading">
-              เลือกเครื่องที่ใช่ <span className="rounded-lg bg-yellow px-2 text-text-heading">ผ่อนง่ายในแบบคุณ</span>
-            </h1>
-            <p className="mt-5 max-w-lg text-base text-text-muted md:text-lg">
-              ดูราคา สต็อก และแผนผ่อนตามรุ่นที่พร้อมขาย แล้วให้แอดมินช่วยยืนยันสิทธิ์ของคุณ
-            </p>
-            <div className="mt-7 flex flex-col gap-3 sm:flex-row">
-              <Link href="/products" className="btn-primary px-7 py-3 text-base">เริ่มผ่อนเลย</Link>
-              <Link href="/products" className="btn-secondary px-7 py-3 text-base">ดูรุ่นอื่น</Link>
-            </div>
-          </div>
-
-          <HeroPhone />
+      <section className={styles.featured} aria-labelledby="recommended">
+        <div className={styles.top}>
+          <h2 id="recommended">สินค้าแนะนำ</h2>
+          <Link href="/products">ดูสินค้าทั้งหมด <ArrowRight size={17} /></Link>
         </div>
+
+        {isLoading ? (
+          <ProductGridSkeleton count={4} />
+        ) : loadError ? (
+          <div className="rounded-2xl border border-dashed border-border-default bg-bg-subtle py-16 text-center">
+            <Smartphone size={40} className="mx-auto mb-3 text-text-disabled" />
+            <p className="font-bold text-text-heading">โหลดสินค้าไม่สำเร็จ</p>
+            <p className="mt-1 text-sm text-text-muted">กรุณาลองใหม่อีกครั้ง หรือทักไลน์สอบถามได้เลย</p>
+          </div>
+        ) : products.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-border-default py-16 text-center text-text-muted">
+            ยังไม่มีสินค้าในระบบ
+          </div>
+        ) : (
+          <Reveal className={`reveal-stagger ${styles.cards}`}>
+            {products.slice(0, 4).map((product) => (
+              <ProductCard key={product.id} product={product} inst={instFor(product)} />
+            ))}
+          </Reveal>
+        )}
       </section>
+
+      <div className={styles.reviews} id="reviews">
+        <SocialReviewsSection />
+        <ReviewsSection />
+      </div>
 
       {/* ===================== PROMO CAROUSEL ===================== */}
       <PromoCarousel />
@@ -137,51 +138,12 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ===================== FEATURED PRODUCTS ===================== */}
-      <section className="container-dd py-12 md:py-16">
-        <div className="mb-7 flex items-end justify-between">
-          <div>
-            <p className="section-label">อัปเดตสต็อกล่าสุด</p>
-            <h2 className="text-2xl font-bold text-text-heading md:text-3xl">สินค้าแนะนำ</h2>
-          </div>
-          <Link href="/products" className="flex items-center gap-1 text-sm font-semibold text-yellow-text hover:underline">
-            ดูทั้งหมด <ChevronRight size={16} />
-          </Link>
-        </div>
-
-        {isLoading ? (
-          <ProductGridSkeleton count={4} />
-        ) : loadError ? (
-          <div className="rounded-2xl border border-dashed border-border-default bg-bg-subtle py-16 text-center">
-            <Smartphone size={40} className="mx-auto mb-3 text-text-disabled" />
-            <p className="font-bold text-text-heading">โหลดสินค้าไม่สำเร็จ</p>
-            <p className="mt-1 text-sm text-text-muted">กรุณาลองใหม่อีกครั้ง หรือทักไลน์สอบถามได้เลย</p>
-          </div>
-        ) : products.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-border-default py-16 text-center text-text-muted">
-            ยังไม่มีสินค้าในระบบ
-          </div>
-        ) : (
-          <Reveal className="reveal-stagger grid grid-cols-2 gap-4 lg:grid-cols-4">
-            {products.map((product) => (
-              <ProductCard key={product.id} product={product} inst={instFor(product)} />
-            ))}
-          </Reveal>
-        )}
-      </section>
-
       {/* คลิปสินค้าที่ร้านถ่ายเอง (หลังบ้าน → คลิปสินค้า · ซ่อนอัตโนมัติถ้ายังไม่มีคลิป) */}
       <ProductClipsSection />
 
       {/* ===================== CTA ===================== */}
       {/* หน้าร้าน + ทีมงาน (รูปจากหลังบ้าน · ซ่อนอัตโนมัติถ้ายังไม่มีรูป) */}
       <StoreTeaser />
-
-      {/* รีวิวจากเพจ Facebook ของร้าน (หลังบ้าน → รีวิวจาก Facebook · ซ่อนอัตโนมัติถ้ายังไม่มี) */}
-      <SocialReviewsSection />
-
-      {/* รีวิวจากลูกค้าที่ซื้อจริง (ซ่อนอัตโนมัติถ้ายังไม่มีรีวิว) */}
-      <ReviewsSection />
 
       <section className="container-dd pb-12 md:pb-16">
         <Reveal>
@@ -202,58 +164,53 @@ export default function Home() {
   );
 }
 
-function ProductCard({ product, inst }: { product: CatalogItem; inst?: InstInfo | null }) {
-  const isNew = product.condition === "NEW";
-  const flash = stockPromo(product.minPrice, product.originalMinPrice, product.promoName, product.promoEndsAt);
+function ProductCard({ product, inst }: { product: HomeItem; inst?: InstInfo | null }) {
+  const status = product.sold ? "ขายแล้ว" : reservedLabel(product.stockState) || (!available(product) ? "หมดชั่วคราว" : null);
+  const flash = status ? null : stockPromo(product.minPrice, product.originalMinPrice, product.promoName, product.promoEndsAt);
+  const choices = product.options?.filter(option => option && (option.quantity == null || option.quantity > 0));
+  const specs = choices?.length === 1 ? choices[0] : null;
+  const detail = choices && choices.length > 1
+    ? `มี ${choices.length} ตัวเลือก`
+    : [product.storage ?? specs?.storage, product.color ?? specs?.color].filter(Boolean).join(" · ");
   return (
-    <Tilt className="relative h-full" max={5} scale={1.02} radius={18}>
-    <div className="absolute right-1 top-1 z-30">
-      <SaveProductButton id={product.id} name={product.productName} />
-    </div>
-    <Link href={`/products/${encodeURIComponent(product.id)}`} className="card-dd group flex h-full flex-col overflow-hidden !p-0">
-      <div className="relative flex aspect-square items-center justify-center overflow-hidden bg-bg-subtle p-4">
-        <span className={`badge-dd absolute left-3 top-3 z-10 ${isNew ? "badge-success" : "badge-info"}`}>
-          {isNew ? <Sparkles size={11} /> : <RotateCcw size={11} />} {product.conditionLabel}
-        </span>
-        {flash && (
-          <span className="absolute left-3 top-14 z-10 inline-flex items-center gap-1 rounded-full bg-price px-2.5 py-1 text-[11px] font-bold text-white shadow-md">
+    <Tilt className={styles.card} max={5} scale={1.02} radius={14}>
+      <div className="absolute right-1 top-1 z-30">
+        <SaveProductButton id={product.id} name={product.productName} />
+      </div>
+      <Link href={`/products/${encodeURIComponent(product.id)}`} className="group flex flex-1 flex-col">
+        <div className={styles.pic}>
+          <span className={styles.badge} data-new={product.condition === "NEW"}>{product.conditionLabel}</span>
+          {flash && <span className="absolute bottom-1 left-2 z-10 inline-flex items-center gap-1 rounded-full bg-price px-2 py-1 text-xs font-bold text-white">
             <Zap size={11} className="fill-white" /> {flash.label}
-          </span>
-        )}
-        {product.imageUrl ? (
-          <Image src={product.imageUrl} alt={product.productName} fill loader={stockImageLoader} placeholder="blur" blurDataURL={IMAGE_BLUR_DATA_URL} sizes="(max-width: 1024px) 50vw, 25vw" className="object-contain transition-transform duration-300 group-hover:scale-105" />
-        ) : (
-          <Smartphone size={48} className="text-text-disabled" />
-        )}
-        {inst?.down != null && (
-          <span className="absolute bottom-0 left-0 z-10 rounded-tr-xl bg-text-heading px-3 py-1.5 text-xs font-bold text-white shadow-md">
-            ดาวน์ <span className="text-yellow">฿{inst.down.toLocaleString()}</span>
-          </span>
-        )}
-      </div>
-      <div className="flex flex-1 flex-col p-4">
-        <h3 className="line-clamp-2 text-sm font-semibold text-text-heading group-hover:text-yellow-hover">{product.productName}</h3>
-        <p className="mt-1 line-clamp-1 text-xs text-text-muted">
-          {[product.color, product.storage].filter(Boolean).join(" · ") || product.brand}
-        </p>
-        <div className="mt-auto pt-3">
-          <p className="text-xs text-text-muted">ราคา</p>
-          <p className="text-lg font-bold text-price">
-            {flash?.priceBefore != null && (
-              <span className="mr-1.5 align-middle text-xs font-medium text-text-muted line-through">฿{flash.priceBefore.toLocaleString()}</span>
-            )}
-            {product.minPrice != null ? "฿" + product.minPrice.toLocaleString() : "-"}
-          </p>
-          {inst?.monthly != null && (
-            <div className="mt-2 flex items-center gap-1.5 rounded-lg bg-yellow/15 px-2 py-1.5 text-xs font-bold text-text-heading">
-              <CreditCard size={13} className="flex-shrink-0 text-yellow-hover" />
-              ผ่อนเริ่ม ฿{inst.monthly.toLocaleString()}<span className="font-medium text-text-muted">/เดือน</span>
-            </div>
-          )}
-          {inst?.note && <p className="mt-1 flex items-center gap-1 text-[11px] font-semibold text-yellow-text"><Sparkles size={11} className="flex-shrink-0" /> <span className="line-clamp-1">{inst.note}</span></p>}
+          </span>}
+          {product.imageUrl ? (
+            <Image src={product.imageUrl} alt={product.productName} fill loader={stockImageLoader} placeholder="blur"
+              blurDataURL={IMAGE_BLUR_DATA_URL} sizes="(max-width: 970px) 50vw, 25vw" />
+          ) : <Smartphone size={48} className="absolute inset-0 m-auto text-text-disabled" />}
         </div>
-      </div>
-    </Link>
+        <div className="flex flex-1 flex-col p-2.5 sm:p-4">
+          <h3 className="text-base font-bold leading-tight sm:text-xl">{product.productName}</h3>
+          <p className="mt-1 text-xs text-text-muted sm:text-sm">{detail || product.brand}</p>
+          <div className="mt-auto pt-2">
+            <p className="flex flex-wrap items-baseline gap-x-2 text-lg font-bold text-price sm:text-2xl">
+              {baht(product.minPrice, "สอบถามราคา")}
+              {flash?.priceBefore != null && <del className="text-xs font-medium text-text-muted">{baht(flash.priceBefore)}</del>}
+            </p>
+            {status ? <strong className="text-sm">{status}</strong> : <>
+              <div className="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-xs sm:text-sm">
+                {inst?.down != null && <b className="rounded-md bg-[#ffed90] px-1.5 py-1">ดาวน์ {baht(inst.down)}</b>}
+                {inst?.monthly != null && <span>ผ่อนเริ่ม <b>{baht(inst.monthly)}</b>/เดือน</span>}
+              </div>
+              {inst?.note && <p className="mt-1 flex items-center gap-1 text-xs font-semibold text-yellow-text">
+                <Sparkles size={12} className="shrink-0" />{inst.note}
+              </p>}
+            </>}
+          </div>
+        </div>
+      </Link>
+      <Link className={styles.reviewLink} href="/reviews#photos">
+        <Star size={16} fill="#ffd400" /> ดูรีวิวลูกค้า <ChevronRight size={15} />
+      </Link>
     </Tilt>
   );
 }
