@@ -9,6 +9,7 @@ import {
   Zap, ShieldCheck, Smartphone, CreditCard,
   MessageCircle, ChevronRight, Sparkles, RotateCcw
 } from "lucide-react";
+import SaveProductButton from "@/components/store/SaveProductButton";
 import Link from "next/link";
 import Image from "next/image";
 import { stockImageLoader, IMAGE_BLUR_DATA_URL } from "@/lib/imageLoader";
@@ -205,14 +206,17 @@ function ProductCard({ product, inst }: { product: CatalogItem; inst?: InstInfo 
   const isNew = product.condition === "NEW";
   const flash = stockPromo(product.minPrice, product.originalMinPrice, product.promoName, product.promoEndsAt);
   return (
-    <Tilt className="h-full" max={5} scale={1.02} radius={18}>
+    <Tilt className="relative h-full" max={5} scale={1.02} radius={18}>
+    <div className="absolute right-1 top-1 z-30">
+      <SaveProductButton id={product.id} name={product.productName} />
+    </div>
     <Link href={`/products/${encodeURIComponent(product.id)}`} className="card-dd group flex h-full flex-col overflow-hidden !p-0">
       <div className="relative flex aspect-square items-center justify-center overflow-hidden bg-bg-subtle p-4">
         <span className={`badge-dd absolute left-3 top-3 z-10 ${isNew ? "badge-success" : "badge-info"}`}>
           {isNew ? <Sparkles size={11} /> : <RotateCcw size={11} />} {product.conditionLabel}
         </span>
         {flash && (
-          <span className="absolute right-3 top-3 z-10 inline-flex items-center gap-1 rounded-full bg-price px-2.5 py-1 text-[11px] font-bold text-white shadow-md">
+          <span className="absolute left-3 top-14 z-10 inline-flex items-center gap-1 rounded-full bg-price px-2.5 py-1 text-[11px] font-bold text-white shadow-md">
             <Zap size={11} className="fill-white" /> {flash.label}
           </span>
         )}

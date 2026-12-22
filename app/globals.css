@@ -667,3 +667,15 @@
     .review-marquee-track { animation: none; }
   }
 }
+
+/* Account for the two-row storefront header without moving standalone pages. */
+html:has([data-storefront]) {
+  scroll-padding-top: 72px;
+  scroll-padding-bottom: calc(72px + env(safe-area-inset-bottom));
+}
+[data-storefront] ~ main .scroll-mt-24 { scroll-margin-top: 0; }
+html:has([data-store-dialog][open]) { overflow: hidden; }
+@media (min-width: 768px) {
+  html:has([data-storefront]) { scroll-padding-top: 142px; scroll-padding-bottom: 0; }
+  [data-storefront] ~ main :is(.top-20, .lg\:top-20) { top: 142px; }
+}

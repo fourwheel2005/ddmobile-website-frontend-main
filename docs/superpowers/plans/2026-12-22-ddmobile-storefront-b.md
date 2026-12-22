@@ -53,7 +53,7 @@ node_modules/.bin/vitest run lib/{chromeless,contact,commerce,services,productSe
 
 - [x] 01.1 ล็อกพฤติกรรมส่วนหัวเดิมด้วยการ render ผู้เยี่ยมชม ตะกร้าว่าง/มีของ เปิด/ปิด checkout และหน้าที่ต้องซ่อนเมนู ใช้ mock แทน API และสถานะผู้ใช้ ตรวจด้วย `node_modules/.bin/vitest run components/Navbar.test.tsx`
   - ผลตรวจ 22 ธ.ค. 2569 ผ่าน 11 ข้อใน Vitest และผ่าน ESLint ใช้การ render HTML ฝั่งเซิร์ฟเวอร์ร่วมกับ mock ของตะกร้า การตั้งค่า checkout และจุดเชื่อมต่อภายนอก ตรวจการวางตำแหน่ง IntentGate เท่านั้น พฤติกรรมของตัวหน้าต่างและบัญชีหลังเข้าสู่ระบบอยู่ในข้อ 01.4–01.7
-- [ ] 01.2 เพิ่มการตรวจต่อไปนี้ก่อนแก้หน้าตา คาดว่าไม่พบเมนูรีวิวและปุ่มค้นหาในส่วนหัวเดิม บันทึกผลก่อนเปลี่ยน
+- [x] 01.2 เพิ่มการตรวจต่อไปนี้ก่อนแก้หน้าตา คาดว่าไม่พบเมนูรีวิวและปุ่มค้นหาในส่วนหัวเดิม บันทึกผลก่อนเปลี่ยน
 
 ```ts
 const nav = page.getByRole("navigation", { name: "หมวดหมู่หลัก" })
@@ -61,16 +61,16 @@ await expect(nav.getByRole("link", { name: "รีวิวลูกค้า" }
 await expect(page.getByRole("button", { name: "ค้นหาสินค้า" }).first()).toBeVisible()
 ```
 
-- [ ] 01.3 แบ่ง Navbar เป็นแถวขาวและแถบเมนูดำ 7 หมวด ใช้ `aria-current="page"` และเส้นล่างเหลือง ตรึงส่วนหัวแล้วชดเชยความสูงให้ sticky filter, anchor และแถบล่าง ไม่ให้บังเนื้อหา หน้าจอเล็กใช้ปุ่มค้นหา ถูกใจ และเมนูรวมพร้อมแถบล่าง 5 ปุ่ม นำขายเครื่อง บอลลูน และบัญชีที่เหลือไปไว้ในเมนูรวม
-- [ ] 01.4 รักษาเงื่อนไขเดิมของเมนูพนักงาน แอดมิน โปรไฟล์ ออเดอร์ แจ้งเตือน ออกจากระบบ และตะกร้า ตรวจด้วยผู้ใช้จำลองทุกบทบาท ให้ปุ่มค้นหาบน `/products` โฟกัสช่องค้นหาเดิม หน้าอื่นให้เปิด ProductPicker ใช้ `getCatalog` จาก `lib/catalog.ts` ตอนเปิดเท่านั้น เลือกผลลัพธ์ด้วย ID เดิม ห้ามสร้างช่องค้นหาที่มีสถานะซ้ำบนหน้าเดียวกัน
+- [x] 01.3 แบ่ง Navbar เป็นแถวขาวและแถบเมนูดำ 7 หมวด ใช้ `aria-current="page"` และเส้นล่างเหลือง ตรึงส่วนหัวแล้วชดเชยความสูงให้ sticky filter, anchor และแถบล่าง ไม่ให้บังเนื้อหา หน้าจอเล็กใช้ปุ่มค้นหา ถูกใจ และเมนูรวมพร้อมแถบล่าง 5 ปุ่ม นำขายเครื่อง บอลลูน และบัญชีที่เหลือไปไว้ในเมนูรวม
+- [x] 01.4 รักษาเงื่อนไขเดิมของเมนูพนักงาน แอดมิน โปรไฟล์ ออเดอร์ แจ้งเตือน ออกจากระบบ และตะกร้า ตรวจด้วยผู้ใช้จำลองทุกบทบาท ให้ปุ่มค้นหาบน `/products` โฟกัสช่องค้นหาเดิม หน้าอื่นให้เปิด ProductPicker ใช้ `getCatalog` จาก `lib/catalog.ts` ตอนเปิดเท่านั้น เลือกผลลัพธ์ด้วย ID เดิม ห้ามสร้างช่องค้นหาที่มีสถานะซ้ำบนหน้าเดียวกัน
 
 ```tsx
 <Link href="/reviews" aria-current={pathname === "/reviews" ? "page" : undefined}>รีวิวลูกค้า</Link>
 ```
 
-- [ ] 01.5 ทดสอบถูกใจเครื่องเดียวกันจากส่วนหัว การ์ด และรายละเอียด เมื่อเอาออกทั้งสามที่ต้องอัปเดตตรงกัน ปิดแท็บแล้วล้างได้ การกดหัวใจต้องไม่เปิดหน้าสินค้า ทดสอบ storage เสียและ ID ที่หาไม่พบโดยไม่เพิ่มสินค้าปลอม
-- [ ] 01.6 คง `OPTIONS`, `dd_intent_v1`, `markIntentSeen` และ `confirm` ใน IntentGate เพิ่มปุ่มเปิดซ้ำจาก Footer โดยใช้ state แสดงผลแยกจากประวัติ คงการยกเว้นหน้าแอดมิน `/review/[token]` และหน้าไร้เมนู ตรวจปิดด้วย Escape คลิกพื้นหลัง ย้ายโฟกัสเข้าและคืนให้ปุ่มเดิม
-- [ ] 01.7 ตรวจ 5 เส้นทางตามตารางด้วย router และ API mock ยืนยันยังปิดใช้จนเลือกแล้ว ส่งเหตุการณ์เฉพาะการยืนยันครั้งละหนึ่งครั้ง ปิดหรือข้ามต้องไม่ส่ง
+- [x] 01.5 ทดสอบถูกใจเครื่องเดียวกันจากส่วนหัว การ์ด และรายละเอียด เมื่อเอาออกทั้งสามที่ต้องอัปเดตตรงกัน ปิดแท็บแล้วล้างได้ การกดหัวใจต้องไม่เปิดหน้าสินค้า ทดสอบ storage เสียและ ID ที่หาไม่พบโดยไม่เพิ่มสินค้าปลอม
+- [x] 01.6 คง `OPTIONS`, `dd_intent_v1`, `markIntentSeen` และ `confirm` ใน IntentGate เพิ่มปุ่มเปิดซ้ำจาก Footer โดยใช้ state แสดงผลแยกจากประวัติ คงการยกเว้นหน้าแอดมิน `/review/[token]` และหน้าไร้เมนู ตรวจปิดด้วย Escape คลิกพื้นหลัง ย้ายโฟกัสเข้าและคืนให้ปุ่มเดิม
+- [x] 01.7 ตรวจ 5 เส้นทางตามตารางด้วย router และ API mock ยืนยันยังปิดใช้จนเลือกแล้ว ส่งเหตุการณ์เฉพาะการยืนยันครั้งละหนึ่งครั้ง ปิดหรือข้ามต้องไม่ส่ง
 
 | ตัวเลือก | ปลายทาง | service ในเหตุการณ์เดิม |
 |---|---|---|
@@ -80,7 +80,26 @@ await expect(page.getByRole("button", { name: "ค้นหาสินค้า
 | ผ่อนบอลลูน | `SERVICES.BALLOON.href` | `CASH` |
 | เทิร์นเครื่อง | `LINE_URL` | `TRADE` |
 
-- [ ] 01.8 รัน `node_modules/.bin/vitest run components/Navbar.test.tsx lib/useSavedProducts.test.ts lib/chromeless.test.ts lib/services.test.ts lib/commerce.test.ts` ตรวจ Header บนจอ 320 และ 1366 เทียบภาพ กำหนด commit `feat(storefront): apply B navigation and preserve service entry points`
+- [x] 01.8 รัน `node_modules/.bin/vitest run components/Navbar.test.tsx lib/useSavedProducts.test.ts lib/chromeless.test.ts lib/services.test.ts lib/commerce.test.ts` ตรวจ Header บนจอ 320 และ 1366 เทียบภาพ กำหนด commit `feat(storefront): apply B navigation and preserve service entry points`
+
+### ผลตรวจ Session 01 บน Next.js
+
+ก่อนแก้ ส่วนหัวเดิมผ่าน 11 ข้อ เมื่อเพิ่มข้อกำหนด B การทดสอบรายการเมนูหลักล้มเหลวและยังไม่มีโมดูลเก็บรหัสสินค้าที่ถูกใจ หลังแก้ตรวจดังนี้
+
+- [ส่วนหัว 1366](session-01/nav.png) · [จอ 320](session-01/small.png) · [เมนูมือถือ](session-01/menu.png) · [เลือกบริการ](session-01/intent.png) · [ค้นหาจากส่วนหัว](session-01/search.png)
+- เพิ่ม `StoreDialog` และ `SaveProductButton` ใน `components/store` ใช้ปุ่มถูกใจที่ `app/page.tsx`, `app/products/page.tsx` และ `app/products/[id]/page.tsx` รายการที่ถูกใจเก็บเฉพาะรหัสในแท็บเดิม แก้รูปย่อคำแนะนำให้ใช้ `stockImageLoader` และยกเลิกเวลาซ่อนคำแนะนำเมื่อกลับมาโฟกัสช่องเดิม
+- ปรับ `components/NotificationBell.tsx` ให้กล่องแจ้งเตือนอยู่ในจอ และปิดตราลอยของ Next ใน `next.config.ts` เพราะบังปุ่มหน้าหลักบนมือถือ
+- Playwright ใน Chrome และ WebKit ตรวจส่วนหัว 14 ความกว้างตามแผนกับผู้เยี่ยมชม ลูกค้า พนักงานและแอดมินจำลอง ตรวจตะกร้ามีของ ทางเข้าบัญชี แจ้งเตือน เมนูตามสิทธิ์ แถบล่าง 5 ปุ่มและเมนูหลัก 7 หมวด ใช้ reduced motion ทดลองเพิ่มขนาดตัวอักษรฐานเป็น 125% ใน 5 ขนาดและย่อพื้นที่แสดงผลเหลือ 320 × 330 เพื่อจำลองพื้นที่เมื่อเปิดคีย์บอร์ด
+- ตรวจยืนยันทั้ง 5 บริการกับเราเตอร์จริง ดัก `POST /intent` และ `window.open` ในเบราว์เซอร์ ได้รหัสตามตารางครั้งเดียวต่อการยืนยัน ตรวจปิดด้วย Escape คลิกภายนอก ปุ่มปิดและข้าม ไม่พบการส่งสถิติจากการปิด เปิดซ้ำได้จากท้ายหน้าและคืนโฟกัสให้ปุ่มเดิม
+- ตรวจปุ่มค้นหาและปุ่มลัด `/` บนหน้าสินค้าและหน้าอื่น คำค้นภาษาไทย รายการว่าง การลองโหลดใหม่หลังจำลองข้อผิดพลาด 500 การถูกใจจากการ์ด รายละเอียดและหน้าต่างรายการ การลบสินค้าที่หาไม่พบ และการเปิดแท็บใหม่
+- ใช้ Next.js dev และ Spring Boot จริงในเครื่องกับ PostgreSQL แยกและ Stock จำลอง 7 รายการ ไม่มีการติดต่อ Supabase หรือส่งข้อความ LINE จริง บัญชีและการแจ้งเตือนเป็นข้อมูลจำลอง ไม่ได้ทดสอบธุรกรรมจริงหรืออุปกรณ์จริง ภาพหลักและการออกแบบหน้าอื่นอยู่ใน Session 02–06
+- Vitest ผ่าน 203 ข้อใน 19 ไฟล์ ผ่าน ESLint เฉพาะไฟล์ TypeScript ที่แก้และผ่านการตรวจชนิดข้อมูลทั้งโครงการ
+
+```bash
+node_modules/.bin/vitest run lib/{chromeless,contact,commerce,services,productSearch,useCompare,installment,tradeIn,serviceRequest,reviews,socialReviews,reviewPhotos,useSavedProducts,imageLoader,roles,session}.test.ts components/InstallmentBox.promo.test.ts components/Navbar.test.tsx context/CartContext.test.ts
+node_modules/.bin/eslint app/page.tsx app/products/page.tsx 'app/products/[id]/page.tsx' components/{Footer,IntentGate,Navbar,Navbar.test,NotificationBell}.tsx components/store/{ProductPicker,SaveProductButton,StoreDialog}.tsx lib/useSavedProducts{,.test}.ts next.config.ts
+node_modules/.bin/tsc --noEmit --incremental false
+```
 
 ## Session 02 · หน้าแรกและภาพสินค้า
 

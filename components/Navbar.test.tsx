@@ -35,6 +35,27 @@ describe("Storefront navigation before sign-in", () => {
     }
   });
 
+  it("offers the B search, saved products, reviews and mobile menu", () => {
+    const html = renderNav("/reviews");
+    expect(html).toContain('aria-label="หมวดหมู่หลัก"');
+    expect(html).toContain('href="/reviews"');
+    expect(html).toContain('aria-label="ค้นหาสินค้า"');
+    expect(html).toContain('aria-label="รายการที่ถูกใจ');
+    expect(html).toContain('aria-label="เปิดเมนู"');
+  });
+
+  it("keeps all seven desktop destinations and the five mobile shortcuts in order", () => {
+    const html = renderNav();
+    const menu = (label: string) => {
+      const nav = html.split(`aria-label="${label}"`)[1]?.split("</nav>")[0] ?? "";
+      return [...nav.matchAll(/href="([^"]+)"/g)].map(match => match[1]);
+    };
+    expect(menu("หมวดหมู่หลัก")).toEqual([
+      "/", "/products", "/installments", "/sell", "/trade-in", "/reviews", "/contact",
+    ]);
+    expect(menu("ทางลัดมือถือ")).toEqual(["/", "/products", "/installments", "/reviews", "/contact"]);
+  });
+
   it.each(["/admin", "/admin/products", "/p/iphone", "/payment-notice", "/links"])(
     "keeps the storefront off %s",
     (pathname) => expect(renderNav(pathname)).toBe(""),

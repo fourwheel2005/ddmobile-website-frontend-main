@@ -2,14 +2,13 @@
 import { useEffect, useState } from "react";
 import { isChromelessPath } from "@/lib/chromeless";
 import { useRouter, usePathname } from "next/navigation";
-import { createPortal } from "react-dom";
+import StoreDialog from "./store/StoreDialog";
 import { motion } from "framer-motion";
 import { X, Sparkles, RotateCcw, Banknote, Repeat, ArrowRight, Store, HandCoins } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import api from "@/lib/api";
 import { LINE_URL } from "@/lib/contact";
 import { SERVICES } from "@/lib/services";
-import { useEscapeKey } from "@/lib/useEscapeKey";
 
 /**
  * ป๊อปอัพคัดกรอง "บริการที่สนใจ" ตอนเข้าเว็บครั้งแรก (มือถือ + คอม) — พาผู้ใช้ไป flow ที่ใช่
@@ -28,6 +27,12 @@ const OPTIONS: Option[] = [
   { key: "cash",  label: SERVICES.BALLOON.label, desc: "แลกเงินสด ได้เครื่องกลับไปใช้", icon: Banknote,  action: { type: "route", href: SERVICES.BALLOON.href } },
   { key: "trade", label: "เทิร์นเก่าแลกใหม่",  desc: "นำเครื่องเดิมมาแลกรุ่นใหม่",   icon: Repeat,    action: { type: "line" } },
 ];
+
+const REQUEST_INTENT = "dd:request-intent";
+
+export function requestIntent() {
+  window.dispatchEvent(new Event(REQUEST_INTENT));
+}
 
 /** ส่งเมื่อป๊อปอัพปิด (ข้าม/เลือก) — ส่วนอื่นที่ต้องรอให้ผู้ใช้เห็นหน้าจริงก่อน (เช่น motion ของ hero) ฟังได้ */
 export const INTENT_SEEN_EVENT = "dd:intent-seen";
@@ -51,20 +56,29 @@ export default function IntentGate() {
   // defer ด้วย rAF (pattern SSR-safe) — client-only + ไม่ setState sync ใน effect
   useEffect(() => { const f = requestAnimationFrame(() => setMounted(true)); return () => cancelAnimationFrame(f); }, []);
 
+  const [requested, setRequested] = useState(false);
+  useEffect(() => {
+    const reopen = () => { setSelected(null); setRequested(true); };
+    window.addEventListener(REQUEST_INTENT, reopen);
+    return () => window.removeEventListener(REQUEST_INTENT, reopen);
+  }, []);
+
   // open เป็น derived state (ไม่ setState ใน effect) — โชว์ครั้งแรกสุดนอกหน้า admin
   // และไม่ทับป๊อปอัพเขียนรีวิวของลิงก์ขอรีวิว (/review/{token} — ลูกค้ามาเพื่อรีวิว ไม่ใช่เลือกบริการ)
-  const open = mounted && !closed && !pathname.startsWith("/admin") && !pathname.startsWith("/review/")
+  const open = mounted && !pathname.startsWith("/admin") && !pathname.startsWith("/review/")
     // หน้า Landing ยิงแอด: ลูกค้าเลือกเรื่องที่สนใจมาแล้วจากแอด — ป๊อปอัพบังคลิป/ปุ่มทำให้หลุด
-    && !isChromelessPath(pathname) && !isIntentSeen();
+    && !isChromelessPath(pathname) && (requested || (!closed && !isIntentSeen()));
 
-  const dismiss = () => { markIntentSeen(); setClosed(true); };
-  useEscapeKey(open, dismiss);
+  const dismiss = () => {
+    if (!requested) markIntentSeen();
+    setClosed(true);
+    setRequested(false);
+  };
 
   const confirm = () => {
     const opt = OPTIONS.find((o) => o.key === selected);
-    markIntentSeen();
-    setClosed(true);
     if (!opt) return;
+    dismiss();
     // เก็บสถิติดีมานด์ (fire-and-forget — ไม่บล็อกการพาไปหน้าถัดไป, ล้มก็ไม่กระทบ UX)
     api.post("/intent", { service: opt.key.toUpperCase() }).catch(() => {});
     if (opt.action.type === "route") router.push(opt.action.href);
@@ -73,28 +87,27 @@ export default function IntentGate() {
 
   if (!open) return null;
 
-  return createPortal(
-    <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="intent-title" onClick={dismiss}>
+  return (
+    <StoreDialog titleId="intent-title" onDismiss={dismiss}>
       <motion.div
         initial={{ opacity: 0, y: 16, scale: 0.98 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-        className="relative my-auto max-h-[92dvh] w-full max-w-xl overflow-y-auto rounded-2xl border border-border-default bg-white p-6 shadow-[0_24px_60px_rgba(16,24,40,0.22)] sm:p-8"
-        onClick={(e) => e.stopPropagation()}
+        className="relative"
       >
-        <button onClick={dismiss} aria-label="ปิด" className="modal-close"><X size={20} /></button>
+        <button onClick={dismiss} aria-label="ปิด" className="absolute top-0 right-0 grid size-11 place-items-center rounded-full bg-bg-subtle text-text-muted"><X size={20} /></button>
 
         {/* หัวข้อ */}
-        <div className="mb-6 text-center">
+        <div className="mb-4 text-center">
           <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-yellow text-on-yellow">
             <Store size={24} />
           </div>
-          <h2 id="intent-title" className="text-2xl font-bold text-text-heading">สนใจบริการไหนเป็นพิเศษ?</h2>
+          <h2 id="intent-title" className="text-xl font-bold text-text-heading sm:text-2xl">สนใจบริการไหนเป็นพิเศษ?</h2>
           <p className="mt-1.5 text-sm text-text-muted">เลือกเพื่อให้เราพาไปหน้าที่ใช่ที่สุด · ข้ามได้ถ้าอยากดูเองก่อน</p>
         </div>
 
         {/* ตัวเลือกบริการ */}
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           {OPTIONS.map((o, i) => {
             const active = selected === o.key;
             const Icon = o.icon;
@@ -103,11 +116,11 @@ export default function IntentGate() {
             return (
               <label
                 key={o.key}
-                className={`flex cursor-pointer items-center gap-3 rounded-2xl border p-4 transition-all ${centerLast ? "sm:col-span-2 sm:mx-auto sm:w-1/2" : ""} ${
+                className={`flex cursor-pointer items-center gap-2 rounded-xl border p-3 transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-1 has-[:focus-visible]:outline-yellow-text sm:gap-3 ${centerLast ? "sm:col-span-2 sm:mx-auto sm:w-1/2" : ""} ${
                   active ? "border-yellow bg-yellow/10 ring-1 ring-yellow" : "border-border-default hover:border-yellow hover:bg-bg-tinted"
                 }`}
               >
-                <input type="radio" name="intent" value={o.key} checked={active} onChange={() => setSelected(o.key)} className="sr-only" />
+                <input type="radio" name="intent" data-initial-focus={i === 0 || undefined} value={o.key} checked={active} onChange={() => setSelected(o.key)} className="sr-only" />
                 {/* วงกลม radio */}
                 <span className={`flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full border-2 transition-colors ${active ? "border-yellow-hover" : "border-border-default"}`}>
                   {active && <span className="h-2.5 w-2.5 rounded-full bg-yellow-hover" />}
@@ -116,8 +129,8 @@ export default function IntentGate() {
                   <Icon size={18} />
                 </span>
                 <span className="min-w-0">
-                  <span className="block truncate text-sm font-semibold text-text-heading">{o.label}</span>
-                  <span className="block truncate text-xs text-text-muted">{o.desc}</span>
+                  <span className="block text-sm font-semibold text-text-heading">{o.label}</span>
+                  <span className="block text-xs text-text-muted">{o.desc}</span>
                 </span>
               </label>
             );
@@ -125,14 +138,13 @@ export default function IntentGate() {
         </div>
 
         {/* ปุ่ม */}
-        <div className="mt-6 flex flex-col items-center gap-2">
-          <button onClick={confirm} disabled={!selected} className="btn-primary w-full py-3.5 text-base disabled:opacity-50 sm:w-auto sm:px-10">
+        <div className="mt-4 flex flex-col items-center gap-1">
+          <button onClick={confirm} disabled={!selected} className="btn-primary w-full rounded-xl py-3 text-base disabled:opacity-60">
             ยืนยันและดำเนินการต่อ <ArrowRight size={18} />
           </button>
           <button onClick={dismiss} className="text-sm text-text-muted transition-colors hover:text-text-heading">ข้ามไปก่อน · ดูสินค้าเอง</button>
         </div>
       </motion.div>
-    </div>,
-    document.body
+    </StoreDialog>
   );
 }

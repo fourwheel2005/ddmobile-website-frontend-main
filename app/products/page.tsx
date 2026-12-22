@@ -5,6 +5,7 @@ import api from "@/lib/api";
 import { getCatalog } from "@/lib/catalog";
 import { baht } from "@/lib/money";
 import { Search, Smartphone, CheckCircle2, ArrowUpDown, X, BatteryMedium, Sparkles, RotateCcw, ShoppingCart, CreditCard, Cable, Zap, Star, SlidersHorizontal, Scale } from "lucide-react";
+import SaveProductButton from "@/components/store/SaveProductButton";
 import Link from "next/link";
 import Image from "next/image";
 import { stockImageLoader, IMAGE_BLUR_DATA_URL } from "@/lib/imageLoader";
@@ -251,14 +252,17 @@ function ProductsContent() {
     const rt = (it.variantId && ratingByVariant.get(it.variantId)) || ratingByName.get(it.productName);
     return (
       <motion.div key={it.id} layout initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.25 }}>
-        <Tilt className="h-full" max={5} scale={1.02} radius={18}>
+        <Tilt className="relative h-full" max={5} scale={1.02} radius={18}>
+          <div className="absolute right-1 top-1 z-30">
+            <SaveProductButton id={it.id} name={it.productName} />
+          </div>
           <Link href={detailHref(it.id)} className="card-dd group flex h-full flex-col overflow-hidden !p-0">
             <div className="relative flex aspect-square items-center justify-center overflow-hidden bg-bg-subtle p-4">
               <span className={`badge-dd absolute left-3 top-3 z-10 ${it.condition === "NEW" ? "badge-success" : "badge-info"}`}>
                 {it.condition === "NEW" ? <Sparkles size={11} /> : <RotateCcw size={11} />} {it.conditionLabel}
               </span>
               {flash && (
-                <span className="absolute right-3 top-3 z-10 inline-flex items-center gap-1 rounded-full bg-price px-2.5 py-1 text-[11px] font-bold text-white shadow-md">
+                <span className="absolute left-3 top-14 z-10 inline-flex items-center gap-1 rounded-full bg-price px-2.5 py-1 text-[11px] font-bold text-white shadow-md">
                   <Zap size={11} className="fill-white" /> {flash.label}
                 </span>
               )}
@@ -377,10 +381,14 @@ function ProductsContent() {
             <Search className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-text-muted" size={18} />
             <input
               type="text"
+              id="catalog-search"
               placeholder="ค้นหารุ่น / ความจุ / ยี่ห้อ..."
               value={search}
               onChange={(e) => { setSearch(e.target.value); setShowSuggest(true); }}
-              onFocus={() => setShowSuggest(true)}
+              onFocus={() => {
+                if (blurTimer.current) clearTimeout(blurTimer.current);
+                setShowSuggest(true);
+              }}
               onBlur={() => { blurTimer.current = setTimeout(() => setShowSuggest(false), 150); }}
               aria-label="ค้นหาสินค้า"
               className="input-dd pl-11 pr-9"
@@ -395,7 +403,7 @@ function ProductsContent() {
                 {suggestions.map((s) => (
                   <Link key={s.id} href={detailHref(s.id)} className="flex items-center gap-3 px-3 py-2.5 transition-colors hover:bg-bg-subtle">
                     <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center overflow-hidden rounded-lg bg-bg-subtle">
-                      {s.imageUrl ? <Image src={s.imageUrl} alt={s.productName} width={40} height={40} sizes="40px" className="h-full w-full object-contain p-1" /> : <Smartphone size={18} className="text-text-disabled" />}
+                      {s.imageUrl ? <Image src={s.imageUrl} loader={stockImageLoader} alt={s.productName} width={40} height={40} sizes="40px" className="h-full w-full object-contain p-1" /> : <Smartphone size={18} className="text-text-disabled" />}
                     </div>
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium text-text-heading"><Highlight text={s.productName} query={search} /></p>

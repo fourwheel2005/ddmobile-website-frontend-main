@@ -1,6 +1,7 @@
 "use client";
 import { Suspense, useState, useEffect } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
+import SaveProductButton from "@/components/store/SaveProductButton";
 import Link from "next/link";
 import Image from "next/image";
 import api from "@/lib/api";
@@ -378,6 +379,9 @@ function ProductDetailContent() {
               <span className={`badge-dd absolute left-5 top-5 z-10 ${isNew ? "badge-success" : "badge-info"}`}>
                 {isNew ? <Sparkles size={12} /> : <RotateCcw size={12} />} {item.conditionLabel}
               </span>
+              <div className="absolute right-3 top-3 z-30">
+                <SaveProductButton id={item.id} name={item.productName} />
+              </div>
               {/* เครื่องขายแล้ว — ป้ายทับกลางรูป */}
               {item.sold && (
                 <span className="absolute inset-0 z-20 flex items-center justify-center">
