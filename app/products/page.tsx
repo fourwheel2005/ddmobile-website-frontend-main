@@ -21,7 +21,7 @@ import { useCart } from "@/context/CartContext";
 import { WEB_CHECKOUT, reservedLabel } from "@/lib/commerce";
 import { buildInstLookup, type InstallmentPlan, type InstallmentSerial } from "@/lib/installment";
 import { stockPromo } from "@/lib/promo";
-import { searchProducts, catalogQuery, itemStorages, deriveFacets, emptyFacet, kindOf, type ProductFilters, type SortKey } from "@/lib/productSearch";
+import { searchProducts, catalogQuery, itemStorages, deriveFacets, emptyFacet, type ProductFilters, type SortKey } from "@/lib/productSearch";
 import { useCompare, COMPARE_MAX } from "@/lib/useCompare";
 import CompareBar from "@/components/CompareBar";
 
@@ -193,13 +193,6 @@ function ProductsContent() {
   // ตารางผ่อน (overlay DD) → ผ่อนเริ่มต้นต่อสินค้า (มือ1 ตาม productId+ความจุ / มือ2 ตาม serialId)
   const instFor = useMemo(() => buildInstLookup(plans, serials), [plans, serials]);
 
-  // นับเฉพาะของที่ยังซื้อได้ — ไม่รวมการ์ด "ขายแล้ว" (social proof) กันตัวเลขแท็บโป่งจนงง (FIX-121)
-  const condCounts = useMemo(() => ({
-    NEW: items.filter((i) => kindOf(i) === "NEW" && !i.sold && !reservedLabel(i.stockState)).length,
-    SECOND_HAND: items.filter((i) => kindOf(i) === "SECOND_HAND" && !i.sold && !reservedLabel(i.stockState)).length,
-    ACCESSORY: items.filter((i) => kindOf(i) === "ACCESSORY" && !i.sold && !reservedLabel(i.stockState)).length,
-  }), [items]);
-
   // facet ที่มีจริงในหมวดปัจจุบัน (auto-hide ตัวที่ว่าง)
   const facets = useMemo(() => deriveFacets(items, cond), [items, cond]);
   const filters: ProductFilters = { ...facet, query: search };
@@ -328,7 +321,7 @@ function ProductsContent() {
           <div className={styles.tabs} role="group" aria-label="หมวดสินค้า">
             {CONDS.map(([k, label, Icon, short]) => (
               <button key={k} aria-pressed={cond === k} aria-label={label} onClick={() => changeCondition(k)}>
-                <Icon size={17} aria-hidden /><span>{label}</span><span>{short}</span><b>{condCounts[k]}</b>
+                <Icon size={17} aria-hidden /><span>{label}</span><span>{short}</span>
               </button>
             ))}
           </div>

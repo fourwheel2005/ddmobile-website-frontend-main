@@ -43,9 +43,7 @@
   min-height: 46px; border: 1px solid var(--line); border-radius: 11px; background: white;
 }
 .tabs button { gap: 8px; padding: 0 15px; white-space: nowrap; font-weight: 650; color: var(--muted) }
-.tabs b { padding: 2px 7px; font-size: 13px; border-radius: 7px; background: #f4f5f7 }
 .tabs button[aria-pressed=true], .filterButton, .apply button { color: var(--ink); background: var(--gold); border-color: #efc700 }
-.tabs [aria-pressed=true] b { background: #ffffff9c }
 .tabs button:hover, .panel button:hover { border-color: #c6a500 }
 .tabs span:nth-of-type(2), .filterButton { display: none }
 .budget { grid-column: 2; grid-row: 2; justify-self: end; gap: 8px; font-size: 15px; font-weight: 600; color: var(--muted); min-height: 44px }
@@ -162,7 +160,6 @@
   .tabs { grid-row: 3; display: grid; grid-template-columns: 1fr 1fr 1.35fr; gap: 7px; margin-right: 0 }
   .tabs span:nth-of-type(2) { display: inline }
   .tabs button { justify-content: center; gap: 5px; min-height: 44px; padding-inline: 5px; font-size: 14px }
-  .tabs b { padding: 2px 6px }
   .tools { display: grid; grid-template-columns: minmax(0,1fr) auto; row-gap: 18px; margin-bottom: 14px }
   .filterButton { justify-self: start; padding-inline: 14px; gap: 6px; white-space: nowrap }
   .sort { grid-column: 2; grid-row: 1; justify-content: flex-end }
@@ -202,7 +199,6 @@
   .wrap { width: calc(100% - 24px) }
   .tabs { gap: 5px }
   .tabs button { padding-inline: 3px; font-size: 13px; gap: 3px }
-  .tabs b { padding-inline: 4px; font-size: 12px }
   .sort select { width: 150px; font-size: 14px }
   .filterButton { padding-inline: 9px; font-size: 14px; gap: 5px }
   .budget { font-size: 13px }
