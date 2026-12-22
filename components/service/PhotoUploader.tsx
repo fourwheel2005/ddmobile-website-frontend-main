@@ -14,10 +14,11 @@ import { newPhotoId, prepareImage } from "./imagePrep";
  * {@code requireMin} (ขายเครื่อง) = ต้องครบ 4 ช่องบังคับ และรวม ≥ 5 รูป · ผ่อนบอลลูน = ไม่บังคับ
  * รูปถูกย่อ/บีบทีละรูป (ไม่ถอดรหัสพร้อมกันหลายรูป — มือถือเครื่องเล็กแรมไม่พอ/ค้าง)
  */
-export default function PhotoUploader({ photos, setPhotos, requireMin }: {
+export default function PhotoUploader({ photos, setPhotos, requireMin, onBusy }: {
   photos: PhotoItem[];
   setPhotos: Dispatch<SetStateAction<PhotoItem[]>>;
   requireMin: boolean;
+  onBusy?: (busy: boolean) => void;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const target = useRef<PhotoSlot>("EXTRA");
@@ -41,6 +42,7 @@ export default function PhotoUploader({ photos, setPhotos, requireMin }: {
     if (files.length === 0) return;
     const slot = target.current;
     setBusy(slot);
+    onBusy?.(true);
     try {
       for (const raw of files) {
         // นับจากรูปล่าสุดทุกรอบ (ไม่ใช้ค่าตอนเริ่ม — กันเกินเพดานตอนเลือกหลายรูป) · updater ด้านล่างกันซ้ำอีกชั้น
@@ -61,6 +63,7 @@ export default function PhotoUploader({ photos, setPhotos, requireMin }: {
         if (slot !== "EXTRA") break;
       }
     } finally {
+      onBusy?.(false);
       setBusy(null);
     }
   };
@@ -79,12 +82,15 @@ export default function PhotoUploader({ photos, setPhotos, requireMin }: {
   return (
     <div>
       {requireMin && (
-        <div className={`mb-3 flex items-start gap-2 rounded-xl border p-3 text-sm ${enough ? "border-success-border bg-success-bg text-success-text" : "border-yellow/50 bg-yellow/10 text-text-heading"}`}>
+        <div role="status" className={`mb-3 flex items-start gap-2 rounded-xl border p-3 text-sm ${enough ? "border-success-border bg-success-bg text-success-text" : "border-yellow/50 bg-yellow/10 text-text-heading"}`}>
           {enough ? <CheckCircle2 size={18} className="mt-0.5 flex-shrink-0" /> : <AlertCircle size={18} className="mt-0.5 flex-shrink-0 text-yellow-hover" />}
           <p>
             <span className="font-bold">ต้องแนบรูปเครื่องอย่างน้อย {MIN_SELL_PHOTOS} รูป</span> — แนบแล้ว{" "}
-            <span className="font-bold">{count}/{MIN_SELL_PHOTOS}</span> รูป
-            <span className="block text-xs opacity-80">ช่องที่มี * ต้องมีครบ · รูปชัดช่วยให้ประเมินราคาได้แม่นขึ้น</span>
+            <span className="font-bold">{count}/{MAX_PHOTOS}</span> รูป
+            <span className="block text-sm">
+              {missing.length ? `ยังขาด ${PHOTO_SLOTS.filter(m => missing.includes(m.slot)).map(m => m.label).join(" · ")}`
+                : enough ? "ครบทุกมุมที่จำเป็นแล้ว" : `เพิ่มภาพตำหนิหรือมุมอื่นอีก ${MIN_SELL_PHOTOS - count} รูป`}
+            </span>
           </p>
         </div>
       )}
@@ -115,7 +121,7 @@ export default function PhotoUploader({ photos, setPhotos, requireMin }: {
           </button>
         )}
       </div>
-      <p className="mt-2 text-xs text-text-muted">สูงสุด {MAX_PHOTOS} รูป · JPG / PNG · ระบบย่อรูปให้อัตโนมัติก่อนส่ง</p>
+      <p className="mt-2 text-xs text-text-muted">สูงสุด {MAX_PHOTOS} รูป · JPG / PNG / WebP · ระบบย่อรูปให้อัตโนมัติก่อนส่ง</p>
 
       <input ref={inputRef} type="file" accept="image/*" hidden onChange={(e) => onPick(e.target.files)} />
     </div>

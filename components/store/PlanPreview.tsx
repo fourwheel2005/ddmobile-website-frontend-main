@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { ArrowRight, ChevronDown, ChevronRight } from "lucide-react";
+import { SERVICES } from "@/lib/services";
 import { getCatalog } from "@/lib/catalog";
 import { baht } from "@/lib/money";
 import { isAvailableOption } from "@/lib/productSearch";
@@ -77,7 +78,7 @@ export default function PlanPreview({ instFor, rateReady }: {
   }
 
   return (
-    <section className={styles.preview}>
+    <section id="plan-preview" className={styles.preview}>
       <nav aria-label="เส้นทางหน้า"><Link href="/">หน้าหลัก</Link><ChevronRight size={14} /> ผ่อนสินค้า</nav>
       <div className={styles.intro}>
         <strong>ตัวอย่างการคำนวณ</strong>
@@ -89,6 +90,10 @@ export default function PlanPreview({ instFor, rateReady }: {
           </button>
           <a href="#installment-steps">ดูขั้นตอนการผ่อน <ChevronDown size={17} /></a>
         </div>
+        <aside className={styles.manual}>
+          <b>ทราบรุ่นที่ต้องการแล้ว?</b>
+          <Link href={SERVICES.INSTALLMENT.href}>ยื่นผ่อนโดยระบุรุ่นเอง <ArrowRight size={16} /></Link>
+        </aside>
       </div>
       {budget && <BudgetPicker items={items ?? []} instFor={instFor} loading={!items || !rateReady} close={() => setBudget(false)} />}
       <div className={styles.selector}>
@@ -115,6 +120,7 @@ export default function PlanPreview({ instFor, rateReady }: {
                 router.push(detailUrl(current) + "#installment-box");
               }} />
           ) : <p>ยังไม่มีแผนผ่อนสำหรับเครื่องนี้ <Link className="underline" href={detailUrl(current)}>ดูรายละเอียดเครื่อง</Link></p>}
+          {info && !loading && !failed && <p className={styles.next}>ยืนยันแผนนี้ที่หน้าสินค้า แล้วแนบบัตรประชาชนเพื่อยื่นผ่อน</p>}
         </>}
       </div>
     </section>

@@ -241,7 +241,7 @@ it.each([[9900, 3590, 52980], [10000, 3582, 52984], [21900, 2590, 52980]])(
 
 **ข้อมูลเข้าและออก** ใช้ `ServicesFromQuery`, `parseServices`, `toggleService`, `validateServiceRequest`, `buildSubmitData` และ `buildSubmitFormData` เดิม ไม่แก้ `components/service/useServiceSubmit.ts` หรือเปลี่ยนหมายเลขบัญชี LINE
 
-- [ ] 05.1 ตรวจเงื่อนไขก่อนเปลี่ยน UI และบันทึกหัวข้อ ข้อความ ชื่อช่อง และชนิด input ของทุกสถานะด้วยข้อมูลสมมติ
+- [x] 05.1 ตรวจเงื่อนไขก่อนเปลี่ยน UI และบันทึกหัวข้อ ข้อความ ชื่อช่อง และชนิด input ของทุกสถานะด้วยข้อมูลสมมติ
 
 ```ts
 expect(parseServices("SELL,BALLOON,INSTALLMENT")).toEqual(["SELL", "INSTALLMENT"])
@@ -249,12 +249,30 @@ expect(toggleService(["SELL"], "BALLOON")).toEqual(["BALLOON"])
 expect(toggleService(["BALLOON"], "SELL")).toEqual(["SELL"])
 ```
 
-- [ ] 05.2 หน้า `/sell` ใช้ `<ServiceRequestForm initialServices={["SELL"]} />` คงรุ่น ความจุ สี สุขภาพแบต สภาพตัวเครื่อง หน้าจอ ปัญหา ราคาประเมิน ช่องติดต่อและที่อยู่ ตรวจผลเมื่อราคาไม่พร้อม และให้ข้อผิดพลาดอยู่ใกล้ข้อมูลที่ขาด
-- [ ] 05.3 แสดงจำนวนรูปและมุมที่ขาดจาก `PHOTO_SLOTS` กับ `missingRequiredSlots` เท่านั้น ขายเครื่องต้องมีหน้า หลัง ขอบ หน้าจอ และอย่างน้อยอีกหนึ่งภาพ รวม 5–10 รูป JPEG, PNG หรือ WebP ตรวจ 10 MiB ต่อไฟล์หลังบีบและรวมไม่เกิน 25 MiB ตามตัวตรวจเดิม ห้ามนำกฎ 5 รูปไปบังคับบอลลูน
-- [ ] 05.4 หน้า `/trade-in` คง `SCREEN_VIA_LINE` และเงื่อนไข `{SCREEN_VIA_LINE ? <LineScreening /> : <ServiceRequestForm initialServices={["BALLOON"]} />}` คงข้อความ 3 ขั้นตอน เพิ่มเพื่อนและข้อความเริ่มต้นจาก `EXCHANGE_SCREENING_URL`, `EXCHANGE_LINE_ADD_FRIEND_URL`, `EXCHANGE_START_MESSAGE` ทดสอบเส้นทางแบบฟอร์มด้วย `/services?s=BALLOON` และจำลองโหมดปิดคัดกรองแยกต่างหาก
-- [ ] 05.5 ตรวจผู้เยี่ยมชม สมาชิกโปรไฟล์ไม่ครบ และสมาชิกครบ การผ่อนต้องมีรุ่น บัตร และความยินยอม รักษาการรวมบริการตามเดิม ทดสอบขายพร้อมผ่อน บอลลูนพร้อมผ่อน และการสลับบริการโดยไม่ส่งข้อมูลของบริการที่ยกเลิก ใช้ไฟล์จำลองในหน่วยความจำเท่านั้น
-- [ ] 05.6 ตรวจ FormData ใน mock ทั้งก่อนและหลัง รวมลำดับช่องรูป ค่าแผน ป้องกันส่งซ้ำ สถานะสำเร็จและล้มเหลว ใช้ผลตอบกลับจำลอง `MATCHED`, `ADJUSTED`, `UNVERIFIED`, `NONE` ตรวจสรุปด้วย `savedInstallment` รัน `node_modules/.bin/vitest run lib/services.test.ts lib/tradeIn.test.ts lib/serviceRequest.test.ts` แล้ว commit `feat(storefront): align service pages and forms with B`
+- [x] 05.2 หน้า `/sell` ใช้ `<ServiceRequestForm initialServices={["SELL"]} />` คงรุ่น ความจุ สี สุขภาพแบต สภาพตัวเครื่อง หน้าจอ ปัญหา ราคาประเมิน ช่องติดต่อและที่อยู่ ตรวจผลเมื่อราคาไม่พร้อม และให้ข้อผิดพลาดอยู่ใกล้ข้อมูลที่ขาด
+- [x] 05.3 แสดงจำนวนรูปและมุมที่ขาดจาก `PHOTO_SLOTS` กับ `missingRequiredSlots` เท่านั้น ขายเครื่องต้องมีหน้า หลัง ขอบ หน้าจอ และอย่างน้อยอีกหนึ่งภาพ รวม 5–10 รูป JPEG, PNG หรือ WebP ตรวจ 10 MiB ต่อไฟล์หลังบีบและรวมไม่เกิน 25 MiB ตามตัวตรวจเดิม ห้ามนำกฎ 5 รูปไปบังคับบอลลูน
+- [x] 05.4 หน้า `/trade-in` คง `SCREEN_VIA_LINE` และเงื่อนไข `{SCREEN_VIA_LINE ? <LineScreening /> : <ServiceRequestForm initialServices={["BALLOON"]} />}` คงข้อความ 3 ขั้นตอน เพิ่มเพื่อนและข้อความเริ่มต้นจาก `EXCHANGE_SCREENING_URL`, `EXCHANGE_LINE_ADD_FRIEND_URL`, `EXCHANGE_START_MESSAGE` ทดสอบเส้นทางแบบฟอร์มด้วย `/services?s=BALLOON` และจำลองโหมดปิดคัดกรองแยกต่างหาก
+- [x] 05.5 ตรวจผู้เยี่ยมชม สมาชิกโปรไฟล์ไม่ครบ และสมาชิกครบ การผ่อนต้องมีรุ่น บัตร และความยินยอม รักษาการรวมบริการตามเดิม ทดสอบขายพร้อมผ่อน บอลลูนพร้อมผ่อน และการสลับบริการโดยไม่ส่งข้อมูลของบริการที่ยกเลิก ใช้ไฟล์จำลองในหน่วยความจำเท่านั้น
+- [x] 05.6 ตรวจ FormData ใน mock ทั้งก่อนและหลัง รวมลำดับช่องรูป ค่าแผน ป้องกันส่งซ้ำ สถานะสำเร็จและล้มเหลว ใช้ผลตอบกลับจำลอง `MATCHED`, `ADJUSTED`, `UNVERIFIED`, `NONE` ตรวจสรุปด้วย `savedInstallment` รัน `node_modules/.bin/vitest run lib/services.test.ts lib/tradeIn.test.ts lib/serviceRequest.test.ts` แล้ว commit `feat(storefront): align service pages and forms with B`
 
+
+### ผลตรวจ Session 05 บน Next.js วันที่ 22 ธ.ค. 2569
+
+| จุดตรวจ | ก่อนปรับ | ผลหลังปรับ |
+|---|---|---|
+| วิธีผ่อน | [การคำนวณ](session-05/before-plans.png) | [เลือกแผนหรือพิมพ์รุ่นเอง](session-05/plans1366.png) · [ขั้นตอนและเอกสาร](session-05/guide1366.png) |
+| คำขอ | [บริการเดิม](session-05/before.png) | [สมาชิก](session-05/form1366.png) · [มือถือ](session-05/form390.png) · [ผู้เยี่ยมชม](session-05/guest.png) |
+| กรอกข้อมูล | แจ้งด้วย toast | [ระบุช่องที่ขาด](session-05/invalid.png) · [บัตร ความยินยอม และข้อมูลติดต่อ](session-05/id390.png) |
+| แผนจากหน้าสินค้า | ใช้ยอดที่เลือกก่อนส่ง | [ข้อมูลก่อนส่ง](session-05/chain.png) · [เมื่อร้านปรับยอดในผลจำลอง](session-05/adjusted.png) |
+| บริการร่วม | ฟอร์มเดียวกัน | [ขายเครื่อง](session-05/sell1366.png) · [คัดกรองผ่อนบอลลูน](session-05/line1366.png) |
+
+- แก้หน้าใน `app/installments`, `app/services`, `app/sell`, `app/trade-in` และส่วนแสดงผลใน `components/store/PlanPreview.tsx`, `Plan.module.css`, `components/service` ใช้ภาพที่อยู่ใน public ของร้าน คงการคัดกรอง LINE แยกจากแบบฟอร์มบอลลูน ทดสอบปิดสวิตช์ด้วยการ render สำเนาในหน่วยความจำ
+- `lib/serviceRequest.ts` และ `lib/tradeIn.ts` คืนตำแหน่งช่องที่ตรวจไม่ผ่านควบคู่กับข้อความเดิม ฟังก์ชัน validate เดิมยังคืนข้อความหรือ null ตามเดิม ไม่เปลี่ยนสูตรผ่อน การประเมินราคา ตัวสร้าง multipart, `useServiceSubmit` หรือปลายทาง LINE
+- กรอก 21,900 บาทใน /installments ผ่านหน้าสินค้าไปถึงกล่องยื่นผ่อน iPhone 17 Pro Max 256GB ได้ 2,590 บาท × 12 รวม 52,980 บาท ปุ่มยื่นผ่อนโดยระบุรุ่นเองเข้า /services?s=INSTALLMENT ไม่มีราคาแผนติดไปด้วย
+- ทดสอบเทียบ JSON ใน multipart ชื่อส่วนไฟล์ และข้อความ LINE ก่อนและหลังด้วยข้อมูลสมมติ ตัดเฉพาะ UUID ที่สุ่มแต่ละครั้ง ตรวจ 503 แล้วลองซ้ำใช้รหัสเดิม การกดสองครั้งส่งครั้งเดียว ผลจำลอง MATCHED, ADJUSTED, UNVERIFIED และ NONE ตรงกัน เมื่อร้านปรับเป็น 2,610 บาท × 12 แสดงยอดรวม 53,220 บาทแทนยอดเก่า
+- ตรวจผู้เยี่ยมชมและสมาชิกโปรไฟล์ไม่ครบ เห็นทางไปเข้าสู่ระบบหรือเติมข้อมูลพร้อม redirect สมาชิกจำลองกรอกข้อมูล แก้เบอร์ เลือกที่อยู่ ลบและแนบรูปใหม่ ตรวจรุ่นและยินยอม สลับขายเครื่องกับบอลลูนขณะเลือกผ่อน ทดสอบการไม่ส่งไฟล์บริการที่ยกเลิก รวมถึงลำดับรูปและบัตรแยกใน `lib/serviceRequest.test.ts`
+- เพิ่ม `components/service/Request.test.tsx` รวมชุดทดสอบอัตโนมัติผ่าน 416 ข้อใน 48 ไฟล์ ตรวจ TypeScript และ ESLint ไฟล์ที่แก้ผ่าน ตรวจ Chrome และ WebKit ตาม 14 ความกว้างของสเปกทั้งหน้าผ่อน ฟอร์มเดี่ยว ฟอร์มร่วม ขายเครื่อง คัดกรองบอลลูน ฟอร์มบอลลูน และกล่องยื่นจากหน้าสินค้า ไม่พบหน้าล้นแนวนอน ตรวจจอจำลอง 320 × 450 ตัวอักษรราก 125% พร้อมโหมดลดการเคลื่อนไหว
+- ใช้ Next.js dev และ Spring Boot ในเครื่อง ต่อ PostgreSQL แยกกับ Stock จำลอง การทดสอบคำขอดัก multipart ในเบราว์เซอร์ ใช้ไฟล์จำลองและผล API จำลอง ไม่บันทึกคำขอจริง ไม่ส่งรูปหรือข้อความไป LINE ไม่เชื่อม Supabase และยังไม่ได้ทดสอบด้วยบัญชีหรือโทรศัพท์จริง
 
 ## Session 06 · รีวิว ติดต่อ และตรวจรับข้ามหน้า
 

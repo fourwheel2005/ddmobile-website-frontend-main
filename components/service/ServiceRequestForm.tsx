@@ -12,9 +12,10 @@ import {
   ACCESSORIES, BATTERY, BODY, COLORS, DEVICE_TYPES, PROBLEMS, PROBLEM_NONE, REGIONS, SCREEN, STORAGES, WARRANTY,
   emptyTradeIn, estimatePrice, modelsFor, type TradeInForm,
 } from "@/lib/tradeIn";
-import { installmentLines, type InstallmentInterest, type PhotoItem, type ServiceRequestState } from "@/lib/serviceRequest";
+import { installmentLines, serviceRequestIssue, type RequestIssue, type InstallmentInterest, type PhotoItem, type ServiceRequestState } from "@/lib/serviceRequest";
 import ThaiAddressAutocomplete, { type ThaiGeo } from "@/components/ThaiAddressAutocomplete";
-import { CheckCard, Field, FormCard, RadioCards } from "./FormParts";
+import styles from "./Service.module.css";
+import { CheckCard, IssueContext, Field, FormCard, RadioCards } from "./FormParts";
 import PhotoUploader from "./PhotoUploader";
 import IdCardUpload, { IdCardConsent, type PickedImage } from "./IdCardUpload";
 import SubmitSuccess from "./SubmitSuccess";
@@ -32,8 +33,9 @@ const OTHER = "__other__";
  *
  * {@code lockedServices} = ใช้ในกล่องผ่อนจากหน้าสินค้า (บริการตายตัว ซ่อนช่องเลือก)
  */
-export default function ServiceRequestForm({ initialServices, lockedServices, presetInstallment }: {
+export default function ServiceRequestForm({ initialServices, lockedServices, presetInstallment, onServicesChange }: {
   initialServices: ServiceCode[];
+  onServicesChange?: (services: ServiceCode[]) => void;
   lockedServices?: ServiceCode[];
   presetInstallment?: InstallmentInterest;
 }) {
@@ -55,6 +57,10 @@ export default function ServiceRequestForm({ initialServices, lockedServices, pr
   const set = (patch: Partial<TradeInForm>) => setForm((f) => ({ ...f, ...patch }));
   const device = needsDevice(services);
   const sending = progress != null;
+  const [cardBusy, setCardBusy] = useState(false);
+  const [photosBusy, setPhotosBusy] = useState(false);
+  const preparing = cardBusy || photosBusy;
+  const [attemptedField, setAttemptedField] = useState<RequestIssue["field"] | null>(null);
 
   // ข้อมูลเปลี่ยน = ความตั้งใจใหม่ → ทิ้ง submissionKey เดิม (กัน server คืนคำขอเก่าที่ข้อมูลไม่ตรง)
   useEffect(() => { resetKey(); }, [services, form, photos, idCard, consent, interest, resetKey]);
@@ -115,7 +121,21 @@ export default function ServiceRequestForm({ initialServices, lockedServices, pr
   const state: ServiceRequestState = {
     services, form, photos, installment: interest, idCard: idCard?.file ?? null, consent, loggedIn: loggedIn === true,
   };
-  const onSubmit = (e: React.FormEvent) => { e.preventDefault(); void submit(state, device ? estimated : null); };
+  const issue = serviceRequestIssue(state);
+  const onSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (preparing || sending) return;
+    setAttemptedField(issue?.field ?? null);
+    if (issue) {
+      const group = e.currentTarget.querySelector<HTMLElement>(`[data-field="${issue.field}"]`);
+      requestAnimationFrame(() => {
+        group?.querySelector<HTMLElement>("input:not([hidden]),select,button:not(:disabled)")?.focus({ preventScroll: true });
+        group?.scrollIntoView({ block: "center" });
+      });
+      return;
+    }
+    void submit(state, device ? estimated : null);
+  };
 
   if (done) {
     return <SubmitSuccess done={done} onNew={lockedServices ? undefined : reset} />;
@@ -124,7 +144,7 @@ export default function ServiceRequestForm({ initialServices, lockedServices, pr
   // ทุกบริการเฉพาะสมาชิกที่ข้อมูลครบ — หน้าแนะนำบริการเปิดให้ดู แต่ฟอร์มแสดงเมื่อพร้อมเท่านั้น
   // (ไม่ให้กรอก/อัปรูปไปก่อนแล้วค่อยมาเจอว่าส่งไม่ได้)
   if (loggedIn === null) {
-    return <div className="card-dd flex justify-center py-10"><Loader2 className="animate-spin text-text-muted" /></div>;
+    return <div role="status" aria-label="กำลังตรวจข้อมูลสมาชิก" className="flex justify-center py-10"><Loader2 className="animate-spin text-text-muted" /></div>;
   }
   if (!loggedIn) return <MemberGate kind="login" />;
   if (!profileComplete) return <MemberGate kind="complete" />;
@@ -133,153 +153,169 @@ export default function ServiceRequestForm({ initialServices, lockedServices, pr
   const next = () => ++step;
 
   return (
-    <form onSubmit={onSubmit} className="space-y-6" noValidate>
-      {/* ===== ช่องเลือกบริการ ===== */}
-      {!lockedServices && (
-        <FormCard step={next()} title="เลือกบริการที่ต้องการ">
-          <ServicePicker value={services} onChange={setServices} />
-        </FormCard>
-      )}
-
-      {/* ===== ข้อมูลเครื่อง (ขายเครื่อง / ผ่อนบอลลูน) ===== */}
-      {device && (
-        <FormCard step={next()} title={services.includes("SELL") ? "เครื่องที่จะขาย" : "เครื่องที่จะแลกเงิน"}>
-          <Field label="ประเภทเครื่อง *">
-            <RadioCards options={DEVICE_TYPES} value={form.deviceType} onChange={(v) => { set({ deviceType: v, model: "" }); setCustomModel(false); }} cols={2} />
-          </Field>
-          <Field label="รุ่น *">
-            {!customModel ? (
-              <select value={form.model} onChange={(e) => { if (e.target.value === OTHER) { setCustomModel(true); set({ model: "" }); } else set({ model: e.target.value }); }} className="input-dd cursor-pointer">
-                <option value="">— เลือกรุ่น —</option>
-                {modelOptions.map((m) => <option key={m} value={m}>{m}</option>)}
-                <option value={OTHER}>รุ่นอื่นๆ (พิมพ์เอง)</option>
-              </select>
-            ) : (
-              <div className="space-y-2">
-                <input value={form.model} onChange={(e) => set({ model: e.target.value })} maxLength={120} className="input-dd" placeholder="พิมพ์ชื่อรุ่น เช่น iPhone 17 Pro Max" autoFocus />
-                <button type="button" onClick={() => { setCustomModel(false); set({ model: "" }); }} className="text-xs font-semibold text-yellow-text hover:text-text-heading">← เลือกจากรายการรุ่น</button>
-              </div>
-            )}
-          </Field>
-          <Field label="ความจุ *">
-            <RadioCards options={STORAGES} value={form.storage} onChange={(v) => set({ storage: v })} cols={3} compact />
-          </Field>
-          <Field label="สี (ถ้าทราบ)">
-            {!customColor ? (
-              <select value={form.color} onChange={(e) => { if (e.target.value === OTHER) { setCustomColor(true); set({ color: "" }); } else set({ color: e.target.value }); }} className="input-dd cursor-pointer sm:max-w-sm">
-                <option value="">— เลือกสี (ไม่บังคับ) —</option>
-                {COLORS.map((c) => <option key={c} value={c}>{c}</option>)}
-                <option value={OTHER}>อื่นๆ (พิมพ์เอง)</option>
-              </select>
-            ) : (
-              <div className="space-y-2 sm:max-w-sm">
-                <input value={form.color} onChange={(e) => set({ color: e.target.value })} maxLength={60} className="input-dd" placeholder="พิมพ์สี เช่น Desert Titanium" autoFocus />
-                <button type="button" onClick={() => { setCustomColor(false); set({ color: "" }); }} className="text-xs font-semibold text-yellow-text hover:text-text-heading">← เลือกจากรายการสี</button>
-              </div>
-            )}
-          </Field>
-          <Field label="เวอร์ชันเครื่อง *">
-            <RadioCards options={REGIONS} value={form.region} onChange={(v) => set({ region: v })} cols={3} />
-          </Field>
-          <Field label="สุขภาพแบตเตอรี่ *">
-            <RadioCards options={BATTERY} value={form.battery} onChange={(v) => set({ battery: v })} cols={3} />
-          </Field>
-          <Field label="อุปกรณ์เสริมที่มี *">
-            <RadioCards options={ACCESSORIES} value={form.accessories} onChange={(v) => set({ accessories: v })} cols={3} />
-          </Field>
-          <Field label="ประกัน *">
-            <RadioCards options={WARRANTY} value={form.warranty} onChange={(v) => set({ warranty: v })} cols={2} />
-          </Field>
-          <Field label="สภาพรอบเครื่อง (บอดี้) *">
-            <RadioCards options={BODY} value={form.body} onChange={(v) => set({ body: v })} cols={2} />
-          </Field>
-          <Field label="สภาพหน้าจอ *">
-            <RadioCards options={SCREEN} value={form.screen} onChange={(v) => set({ screen: v })} cols={2} />
-          </Field>
-          <Field label="ปัญหาตัวเครื่อง (เลือกได้มากกว่า 1) *">
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-              <CheckCard label="ไม่มีปัญหา" checked={form.problems.includes(PROBLEM_NONE)} onChange={() => toggleProblem(PROBLEM_NONE)} highlight />
-              {PROBLEMS.map((o) => (
-                <CheckCard key={o.value} label={o.label} checked={form.problems.includes(o.value)} onChange={() => toggleProblem(o.value)} />
-              ))}
-            </div>
-          </Field>
-        </FormCard>
-      )}
-
-      {/* ===== รูปเครื่อง ===== */}
-      {device && (
-        <FormCard step={next()} title={services.includes("SELL") ? "รูปเครื่องของคุณ (อย่างน้อย 5 รูป)" : "รูปเครื่องของคุณ (ไม่บังคับ)"}>
-          {!services.includes("SELL") && <p className="-mt-2 text-sm text-text-muted">แนบรูปช่วยให้ทีมงานประเมินวงเงินได้ไวและแม่นขึ้น</p>}
-          <PhotoUploader photos={photos} setPhotos={setPhotos} requireMin={services.includes("SELL")} />
-        </FormCard>
-      )}
-
-      {/* ===== ผ่อนเครื่อง ===== */}
-      {services.includes("INSTALLMENT") && (
-        <FormCard step={next()} title="ผ่อนเครื่อง — เอกสารประกอบ">
-          {presetInstallment ? (
-            <div className="rounded-xl border border-border-default bg-bg-subtle p-3.5 text-sm">
-              <p className="mb-1 font-bold text-text-heading">เครื่องที่ต้องการผ่อน</p>
-              {installmentLines(presetInstallment).map((l) => <p key={l} className="text-text-body">{l}</p>)}
-            </div>
-          ) : (
-            <Field label="รุ่นที่ต้องการผ่อน *">
-              <input value={interest.productName} onChange={(e) => setInterest((i) => ({ ...i, productName: e.target.value }))} maxLength={200}
-                className="input-dd" placeholder="เช่น iPhone 17 Pro Max 256GB สีเงิน" />
-              <p className="mt-1.5 text-xs text-text-muted">
-                ยังไม่ได้เลือกเครื่อง? <Link href="/products" className="font-semibold text-yellow-text hover:underline">ดูสินค้าผ่อนได้</Link>
-              </p>
-            </Field>
+    <IssueContext.Provider value={issue?.field === attemptedField ? issue : null}>
+      <form onSubmit={onSubmit} className={styles.form} aria-busy={sending || preparing} noValidate>
+        <fieldset className="min-w-0 space-y-5" disabled={sending}>
+          {/* ===== ช่องเลือกบริการ ===== */}
+          {!lockedServices && (
+            <FormCard step={next()} title="เลือกบริการที่ต้องการ">
+              <Field field="services">
+                <fieldset className="min-w-0" disabled={preparing}>
+                  <ServicePicker value={services} onChange={next => {
+                    setAttemptedField(null);
+                    setServices(next);
+                    onServicesChange?.(next);
+                  }} />
+                </fieldset>
+              </Field>
+            </FormCard>
           )}
-          <Field label="หมายเหตุ (ถ้ามี)">
-            <input value={interest.note ?? ""} onChange={(e) => setInterest((i) => ({ ...i, note: e.target.value }))} maxLength={500}
-              className="input-dd" placeholder="เช่น อาชีพ / เวลาที่สะดวกให้ติดต่อ" />
-          </Field>
-          <Field label="บัตรประชาชน *">
-            <IdCardUpload value={idCard} onChange={setIdCard} />
-          </Field>
-          <IdCardConsent checked={consent} onChange={setConsent} />
-        </FormCard>
-      )}
 
-      {/* ===== ติดต่อกลับ ===== */}
-      {services.length > 0 && (
-        <FormCard step={next()} title="ข้อมูลติดต่อกลับ">
-          <ContactFields form={form} setForm={setForm} geo={geo} geoFromProfile={geoFromProfile} />
-        </FormCard>
-      )}
+          {/* ===== ข้อมูลเครื่อง (ขายเครื่อง / ผ่อนบอลลูน) ===== */}
+          {device && (
+            <FormCard step={next()} title={services.includes("SELL") ? "เครื่องที่จะขาย" : "เครื่องที่จะแลกเงิน"}>
+              <Field label="ประเภทเครื่อง *">
+                <RadioCards options={DEVICE_TYPES} value={form.deviceType} onChange={(v) => { set({ deviceType: v, model: "" }); setCustomModel(false); }} cols={2} />
+              </Field>
+              <Field field="model" label="รุ่น *">
+                {!customModel ? (
+                  <select aria-label="รุ่น" aria-required="true" value={form.model} onChange={(e) => { if (e.target.value === OTHER) { setCustomModel(true); set({ model: "" }); } else set({ model: e.target.value }); }} className="input-dd cursor-pointer">
+                    <option value="">— เลือกรุ่น —</option>
+                    {modelOptions.map((m) => <option key={m} value={m}>{m}</option>)}
+                    <option value={OTHER}>รุ่นอื่นๆ (พิมพ์เอง)</option>
+                  </select>
+                ) : (
+                  <div className="space-y-2">
+                    <input aria-label="รุ่น" aria-required="true" value={form.model} onChange={(e) => set({ model: e.target.value })} maxLength={120} className="input-dd" placeholder="พิมพ์ชื่อรุ่น เช่น iPhone 17 Pro Max" autoFocus />
+                    <button type="button" onClick={() => { setCustomModel(false); set({ model: "" }); }} className="text-xs font-semibold text-yellow-text hover:text-text-heading">← เลือกจากรายการรุ่น</button>
+                  </div>
+                )}
+              </Field>
+              <Field field="storage" label="ความจุ *">
+                <RadioCards options={STORAGES} value={form.storage} onChange={(v) => set({ storage: v })} cols={3} compact />
+              </Field>
+              <Field label="สี (ถ้าทราบ)">
+                {!customColor ? (
+                  <select aria-label="สี (ถ้าทราบ)" value={form.color} onChange={(e) => { if (e.target.value === OTHER) { setCustomColor(true); set({ color: "" }); } else set({ color: e.target.value }); }} className="input-dd cursor-pointer sm:max-w-sm">
+                    <option value="">— เลือกสี (ไม่บังคับ) —</option>
+                    {COLORS.map((c) => <option key={c} value={c}>{c}</option>)}
+                    <option value={OTHER}>อื่นๆ (พิมพ์เอง)</option>
+                  </select>
+                ) : (
+                  <div className="space-y-2 sm:max-w-sm">
+                    <input aria-label="สี (ถ้าทราบ)" value={form.color} onChange={(e) => set({ color: e.target.value })} maxLength={60} className="input-dd" placeholder="พิมพ์สี เช่น Desert Titanium" autoFocus />
+                    <button type="button" onClick={() => { setCustomColor(false); set({ color: "" }); }} className="text-xs font-semibold text-yellow-text hover:text-text-heading">← เลือกจากรายการสี</button>
+                  </div>
+                )}
+              </Field>
+              <Field field="region" label="เวอร์ชันเครื่อง *">
+                <RadioCards options={REGIONS} value={form.region} onChange={(v) => set({ region: v })} cols={3} />
+              </Field>
+              <Field field="battery" label="สุขภาพแบตเตอรี่ *">
+                <RadioCards options={BATTERY} value={form.battery} onChange={(v) => set({ battery: v })} cols={3} />
+              </Field>
+              <Field field="accessories" label="อุปกรณ์เสริมที่มี *">
+                <RadioCards options={ACCESSORIES} value={form.accessories} onChange={(v) => set({ accessories: v })} cols={3} />
+              </Field>
+              <Field field="warranty" label="ประกัน *">
+                <RadioCards options={WARRANTY} value={form.warranty} onChange={(v) => set({ warranty: v })} cols={2} />
+              </Field>
+              <Field field="body" label="สภาพรอบเครื่อง (บอดี้) *">
+                <RadioCards options={BODY} value={form.body} onChange={(v) => set({ body: v })} cols={2} />
+              </Field>
+              <Field field="screen" label="สภาพหน้าจอ *">
+                <RadioCards options={SCREEN} value={form.screen} onChange={(v) => set({ screen: v })} cols={2} />
+              </Field>
+              <Field field="problems" label="ปัญหาตัวเครื่อง (เลือกได้มากกว่า 1) *">
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  <CheckCard label="ไม่มีปัญหา" checked={form.problems.includes(PROBLEM_NONE)} onChange={() => toggleProblem(PROBLEM_NONE)} highlight />
+                  {PROBLEMS.map((o) => (
+                    <CheckCard key={o.value} label={o.label} checked={form.problems.includes(o.value)} onChange={() => toggleProblem(o.value)} />
+                  ))}
+                </div>
+              </Field>
+            </FormCard>
+          )}
 
-      {/* ===== ราคาประเมินเบื้องต้น ===== */}
-      {shownEstimate != null ? (
-        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-2xl border-2 border-yellow bg-yellow/10 p-5">
-          <div className="min-w-0">
-            <p className="flex items-center gap-1.5 text-sm font-semibold text-text-heading"><Wallet size={16} className="text-yellow-hover" /> ราคาประเมินเบื้องต้น</p>
-            <p className="mt-0.5 truncate text-xs text-text-muted">{form.model} {form.storage} · หักตามสภาพที่เลือก</p>
-          </div>
-          <p className="flex-shrink-0 text-2xl font-bold text-price md:text-3xl">{baht(shownEstimate)}</p>
-        </div>
-      ) : device && prices && basePrice == null && form.model && form.storage ? (
-        <div className="rounded-2xl border border-info-border bg-info-bg p-4 text-sm text-info-text">
-          <p className="flex items-start gap-1.5"><Wallet size={15} className="mt-0.5 flex-shrink-0" /> รุ่นนี้ยังไม่มีราคาประเมินอัตโนมัติ — ส่งข้อมูลให้ทีมงานตีราคาได้เลย</p>
-        </div>
-      ) : null}
+          {/* ===== รูปเครื่อง ===== */}
+          {device && (
+            <FormCard step={next()} title={services.includes("SELL") ? "รูปเครื่องของคุณ (อย่างน้อย 5 รูป)" : "รูปเครื่องของคุณ (ไม่บังคับ)"}>
+              {!services.includes("SELL") && <p className="-mt-2 text-sm text-text-muted">แนบรูปช่วยให้ทีมงานประเมินวงเงินได้ไวและแม่นขึ้น</p>}
+              <Field field="photos">
+                <PhotoUploader photos={photos} setPhotos={setPhotos} requireMin={services.includes("SELL")} onBusy={setPhotosBusy} />
+              </Field>
+            </FormCard>
+          )}
 
-      {services.length > 0 && (
-        <>
-          <div className="rounded-2xl border border-border-default bg-bg-subtle p-4 text-xs text-text-muted">
-            <p className="flex items-start gap-1.5"><HelpCircle size={14} className="mt-0.5 flex-shrink-0" /> การประเมิน/พิจารณาผ่านเว็บเป็นข้อมูลเบื้องต้น จำนวนเงินและเงื่อนไขสุดท้ายแอดมินจะยืนยันกับคุณก่อนดำเนินการทุกครั้ง</p>
-          </div>
-          <button type="submit" disabled={sending} className="btn-primary relative w-full overflow-hidden py-4 text-base">
-            {sending && <span className="absolute inset-y-0 left-0 bg-black/10 transition-[width]" style={{ width: `${progress}%` }} aria-hidden />}
-            <span className="relative inline-flex items-center gap-2">
-              {sending ? `กำลังส่งข้อมูล… ${progress}%` : <><Send size={18} /> ส่งข้อมูล แล้วแจ้งแอดมินทาง LINE</>}
-            </span>
-          </button>
-          <p className="text-center text-xs text-text-muted">ส่งรูป/เอกสารเข้าระบบร้านก่อน แล้วกดเปิดแชท LINE พร้อมเลขอ้างอิงในขั้นถัดไป</p>
-        </>
-      )}
-    </form>
+          {/* ===== ผ่อนเครื่อง ===== */}
+          {services.includes("INSTALLMENT") && (
+            <FormCard step={next()} title="ผ่อนเครื่อง — เอกสารประกอบ">
+              {presetInstallment ? (
+                <details className={styles.snapshot} open>
+                  <summary>รายละเอียดเครื่องที่ต้องการผ่อน</summary>
+                  <div>{installmentLines(presetInstallment).map((l) => <p key={l}>{l}</p>)}</div>
+                </details>
+              ) : (
+                <Field field="productName" label="รุ่นที่ต้องการผ่อน *">
+                  <input aria-label="รุ่นที่ต้องการผ่อน" aria-required="true" value={interest.productName} onChange={(e) => setInterest((i) => ({ ...i, productName: e.target.value }))} maxLength={200}
+                    className="input-dd" placeholder="เช่น iPhone 17 Pro Max 256GB สีเงิน" />
+                  <p className="mt-1.5 text-xs text-text-muted">
+                    ยังไม่ได้เลือกเครื่อง? <Link href="/products" className="font-semibold text-yellow-text hover:underline">ดูสินค้าผ่อนได้</Link>
+                  </p>
+                </Field>
+              )}
+              <Field label="หมายเหตุ (ถ้ามี)">
+                <input aria-label="หมายเหตุ (ถ้ามี)" value={interest.note ?? ""} onChange={(e) => setInterest((i) => ({ ...i, note: e.target.value }))} maxLength={500}
+                  className="input-dd" placeholder="เช่น อาชีพ / เวลาที่สะดวกให้ติดต่อ" />
+              </Field>
+              <Field field="idCard" label="บัตรประชาชน *">
+                <IdCardUpload value={idCard} onChange={setIdCard} onBusy={setCardBusy} />
+              </Field>
+              <Field field="consent">
+                <IdCardConsent checked={consent} onChange={setConsent} />
+              </Field>
+            </FormCard>
+          )}
+
+          {/* ===== ติดต่อกลับ ===== */}
+          {services.length > 0 && (
+            <FormCard step={next()} title="ข้อมูลติดต่อกลับ">
+              <ContactFields form={form} setForm={setForm} geo={geo} geoFromProfile={geoFromProfile} />
+            </FormCard>
+          )}
+
+          {/* ===== ราคาประเมินเบื้องต้น ===== */}
+          {shownEstimate != null ? (
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-2xl border-2 border-yellow bg-yellow/10 p-5">
+              <div className="min-w-0">
+                <p className="flex items-center gap-1.5 text-sm font-semibold text-text-heading"><Wallet size={16} className="text-yellow-hover" /> ราคาประเมินเบื้องต้น</p>
+                <p className="mt-0.5 truncate text-xs text-text-muted">{form.model} {form.storage} · หักตามสภาพที่เลือก</p>
+              </div>
+              <p className="flex-shrink-0 text-2xl font-bold text-price md:text-3xl">{baht(shownEstimate)}</p>
+            </div>
+          ) : device && prices && basePrice == null && form.model && form.storage ? (
+            <div className="rounded-2xl border border-info-border bg-info-bg p-4 text-sm text-info-text">
+              <p className="flex items-start gap-1.5"><Wallet size={15} className="mt-0.5 flex-shrink-0" /> รุ่นนี้ยังไม่มีราคาประเมินอัตโนมัติ — ส่งข้อมูลให้ทีมงานตีราคาได้เลย</p>
+            </div>
+          ) : null}
+
+          {services.length > 0 && (
+            <>
+              <div className="px-1 text-sm text-text-muted">
+                <p className="flex items-start gap-1.5"><HelpCircle size={14} className="mt-0.5 flex-shrink-0" /> การประเมิน/พิจารณาผ่านเว็บเป็นข้อมูลเบื้องต้น จำนวนเงินและเงื่อนไขสุดท้ายแอดมินจะยืนยันกับคุณก่อนดำเนินการทุกครั้ง</p>
+              </div>
+              <button type="submit" disabled={sending || preparing} className="btn-primary relative w-full overflow-hidden py-4 text-base">
+                {sending && <span className="absolute inset-y-0 left-0 bg-black/10 transition-[width]" style={{ width: `${progress}%` }} aria-hidden />}
+                <span className="relative inline-flex items-center gap-2">
+                  {preparing ? "กำลังเตรียมรูป…" : sending ? `กำลังส่งข้อมูล… ${progress}%` : <><Send size={18} /> ส่งข้อมูล แล้วแจ้งแอดมินทาง LINE</>}
+                </span>
+              </button>
+              <p className="text-center text-xs text-text-muted">ส่งรูป/เอกสารเข้าระบบร้านก่อน แล้วกดเปิดแชท LINE พร้อมเลขอ้างอิงในขั้นถัดไป</p>
+            </>
+          )}
+        </fieldset>
+      </form>
+    </IssueContext.Provider>
   );
 }
 
@@ -292,7 +328,7 @@ function MemberGate({ kind }: { kind: "login" | "complete" }) {
   const back = () => encodeURIComponent(window.location.pathname + window.location.search);
   const go = () => router.push(kind === "login" ? `/login?redirect=${back()}` : `/profile?complete=1&redirect=${back()}`);
   return (
-    <div className="card-dd text-center">
+    <div className={styles.gate}>
       {kind === "login" ? <LogIn size={30} className="mx-auto text-yellow-hover" /> : <ShieldCheck size={30} className="mx-auto text-yellow-hover" />}
       <p className="mt-3 text-lg font-bold text-text-heading">
         {kind === "login" ? "สมัครสมาชิกฟรี เพื่อส่งคำขอ" : "กรอกข้อมูลสมาชิกให้ครบก่อนส่งคำขอ"}
@@ -314,15 +350,15 @@ export function ServicePicker({ value, onChange }: { value: ServiceCode[]; onCha
   return (
     <div>
       <p className="-mt-2 mb-3 text-sm text-text-muted">เลือกได้มากกว่า 1 บริการ — ระบบจะแสดงช่องข้อมูลที่ต้องกรอกตามบริการที่เลือก</p>
-      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+      <div className={styles.picker}>
         {SERVICE_ORDER.map((code) => {
           const m = SERVICES[code];
           const checked = value.includes(code);
           return (
             <label key={code} className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 transition-all has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-yellow ${
-              checked ? "border-yellow bg-yellow/10 ring-1 ring-yellow" : "border-border-default hover:border-yellow hover:bg-bg-tinted"}`}>
+              checked ? "border-[#d9b600] bg-[#fff9da] ring-1 ring-[#d9b600]" : "border-border-default hover:border-yellow hover:bg-bg-tinted"}`}>
               <input type="checkbox" checked={checked} onChange={() => onChange(toggleService(value, code))} className="sr-only" />
-              <span className={`mt-0.5 flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-md border-2 ${checked ? "border-yellow-hover bg-yellow-hover text-on-yellow" : "border-border-default"}`}>
+              <span className={`mt-0.5 flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-md border-2 ${checked ? "border-[#191919] bg-[#191919] text-white" : "border-border-default"}`}>
                 {checked && <Check size={13} strokeWidth={3} />}
               </span>
               <span className="min-w-0">
@@ -346,14 +382,14 @@ function ContactFields({ form, setForm, geo, geoFromProfile }: {
   return (
     <>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <Field label="ชื่อ-นามสกุล *">
-          <input value={form.name} onChange={(e) => set({ name: e.target.value })} maxLength={120} autoComplete="name" className="input-dd" placeholder="ชื่อ นามสกุล" />
+        <Field field="name" label="ชื่อ-นามสกุล *">
+          <input aria-label="ชื่อ-นามสกุล" aria-required="true" value={form.name} onChange={(e) => set({ name: e.target.value })} maxLength={120} autoComplete="name" className="input-dd" placeholder="ชื่อ นามสกุล" />
         </Field>
-        <Field label="เบอร์โทร *">
-          <input value={form.tel} onChange={(e) => set({ tel: e.target.value })} type="tel" inputMode="tel" autoComplete="tel" className="input-dd" placeholder="08x-xxx-xxxx" />
+        <Field field="tel" label="เบอร์โทร *">
+          <input aria-label="เบอร์โทร" aria-required="true" value={form.tel} onChange={(e) => set({ tel: e.target.value })} type="tel" inputMode="tel" autoComplete="tel" className="input-dd" placeholder="08x-xxx-xxxx" />
         </Field>
       </div>
-      <Field label="ที่อยู่ (ตำบล / อำเภอ / จังหวัด / รหัสไปรษณีย์) *">
+      <Field field="address" label="ที่อยู่ (ตำบล / อำเภอ / จังหวัด / รหัสไปรษณีย์) *">
         <ThaiAddressAutocomplete value={geo} onChange={(g) => set(g ?? { subdistrict: "", district: "", province: "", zipcode: "" })} />
         <p className="mt-1.5 text-xs text-text-muted">
           {geoFromProfile

@@ -1,30 +1,50 @@
-import type { LucideIcon } from "lucide-react";
+import Image from "next/image";
+import Link from "next/link";
+import { ArrowDown, ArrowRight, ArrowUpRight, ChevronRight, type LucideIcon } from "lucide-react";
+import { SERVICES } from "@/lib/services";
+import styles from "./Service.module.css";
 
-/** ส่วนหัวหน้าบริการ (ขายเครื่อง / ผ่อนบอลลูน / เลือกบริการ) — server component ไม่มี JS ฝั่ง client */
-export default function ServiceHero({ badge, title, highlight, desc, points }: {
+export default function ServiceHero({ badge, title, highlight, desc, points, service, screeningUrl }: {
   badge: string;
   title: string;
   highlight: string;
   desc: string;
   points: { icon: LucideIcon; t: string; d: string }[];
+  service: "SELL" | "BALLOON";
+  screeningUrl?: string;
 }) {
+  const sell = service === "SELL";
   return (
-    <section className="bg-bg-subtle">
-      <div className="container-dd py-10 md:py-14">
-        <span className="badge-dd badge-warning">{badge}</span>
-        <h1 className="mt-4 text-3xl font-bold leading-tight text-text-heading md:text-5xl">
-          {title} <span className="text-yellow-hover">{highlight}</span>
-        </h1>
-        <p className="mt-4 max-w-2xl text-text-muted md:text-lg">{desc}</p>
-        <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
-          {points.map(({ icon: I, t, d }) => (
-            <div key={t} className="flex items-start gap-3 rounded-2xl border border-border-default bg-white p-4">
-              <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-yellow/15 text-yellow-hover"><I size={20} /></span>
-              <span><span className="block font-bold text-text-heading">{t}</span><span className="text-sm text-text-muted">{d}</span></span>
-            </div>
-          ))}
+    <>
+      <nav className={styles.crumb} aria-label="เส้นทางหน้า">
+        <Link href="/">หน้าหลัก</Link><ChevronRight size={14} />{title}
+      </nav>
+      <section className={styles.hero}>
+        <div>
+          <strong>{badge}</strong>
+          <h1>{title} <span>{highlight}</span></h1>
+          <p>{desc}</p>
+          <div>
+            {screeningUrl ? <>
+              <a href={screeningUrl} target="_blank" rel="noopener noreferrer">เริ่มคัดกรองทาง LINE <ArrowUpRight size={18} /></a>
+              <a href="#service-request">ดู 3 ขั้นตอน <ArrowDown size={17} /></a>
+            </> : <a href="#service-request">{sell ? "กรอกข้อมูลขายเครื่อง" : "กรอกข้อมูลผ่อนบอลลูน"} <ArrowDown size={18} /></a>}
+            <Link href={sell ? SERVICES.BALLOON.href : SERVICES.SELL.href}>
+              {sell ? "ดูบริการผ่อนบอลลูน" : "ดูบริการขายเครื่อง"} <ArrowRight size={17} />
+            </Link>
+          </div>
         </div>
-      </div>
-    </section>
+        <figure>
+          <Image src={sell ? "/images/hero-duo/800/f09.webp" : "/images/iphone-17-promax-orange-back.webp"}
+            alt="" width={400} height={340} unoptimized />
+          <figcaption>ภาพประกอบ</figcaption>
+        </figure>
+        <ul>
+          {points.map(({ icon: Icon, t, d }) => (
+            <li key={t}><Icon /><span><b>{t}</b>{d}</span></li>
+          ))}
+        </ul>
+      </section>
+    </>
   );
 }

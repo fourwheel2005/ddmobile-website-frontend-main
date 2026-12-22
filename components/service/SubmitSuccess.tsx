@@ -1,10 +1,12 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- พรีวิว blob: URL ของรูปในเครื่องลูกค้า */
-import { useMemo, useState } from "react";
+import styles from "./Service.module.css";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { CheckCircle2, Copy, Images, Info, MessageCircle, Share2 } from "lucide-react";
 import toast from "react-hot-toast";
 import { LINE_AUTO_PHOTOS, LINE_OA_NAME, lineChatUrl } from "@/lib/contact";
 import { shareFilesFor } from "@/lib/serviceRequest";
+import { contractTotal } from "@/lib/installment";
 import { baht } from "@/lib/money";
 import type { SubmitDone } from "./useServiceSubmit";
 
@@ -19,6 +21,15 @@ import type { SubmitDone } from "./useServiceSubmit";
  */
 export default function SubmitSuccess({ done, onNew }: { done: SubmitDone; onNew?: () => void }) {
   const { res, message, shareFiles, shareLabels, previews } = done;
+  const quote = res.installment;
+  const total = quote && (quote.check === "MATCHED" || quote.check === "ADJUSTED")
+    && quote.downPayment != null && quote.monthly != null && quote.months != null && quote.months > 0
+    ? contractTotal(quote.downPayment, quote.monthly, quote.months) : null;
+  const result = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    result.current?.focus({ preventScroll: true });
+    result.current?.scrollIntoView({ block: "start" });
+  }, []);
   const [shared, setShared] = useState(false);
 
   // เตรียมไฟล์ไว้ก่อนกด — navigator.share ต้องถูกเรียก "ทันที" ในจังหวะกด (ห้ามมีงาน async คั่น)
@@ -43,7 +54,7 @@ export default function SubmitSuccess({ done, onNew }: { done: SubmitDone; onNew
   };
 
   return (
-    <div className="rounded-2xl border-2 border-success-border bg-success-bg/40 p-5" role="status" aria-live="polite">
+    <div className={styles.success} ref={result} tabIndex={-1} role="status" aria-live="polite">
       <p className="flex items-center gap-2 text-lg font-bold text-text-heading">
         <CheckCircle2 size={22} className="text-success-text" /> ส่งข้อมูลเรียบร้อย
       </p>
@@ -66,6 +77,19 @@ export default function SubmitSuccess({ done, onNew }: { done: SubmitDone; onNew
             — ข้อความ LINE ด้านล่างใช้ยอดนี้แล้ว แอดมินจะยืนยันกับคุณในแชท
           </span>
         </p>
+      )}
+
+      {total != null && quote && (
+        <div className="mt-3 rounded-xl bg-[#fff9da] p-3 text-sm text-text-heading" data-saved-quote>
+          <p>ยอดที่ร้านบันทึก · ดาวน์ {baht(quote.downPayment)} · {baht(quote.monthly)} × {quote.months} เดือน</p>
+          <p className="mt-1 text-base font-bold">รวมเงินดาวน์และค่างวด {baht(total)}</p>
+        </div>
+      )}
+      {res.installment?.check === "UNVERIFIED" && (
+        <p className="mt-3 rounded-xl bg-warning-bg p-3 text-sm">ยังตรวจสอบยอดผ่อนไม่ได้ กรุณายืนยันแผนกับแอดมินทาง LINE</p>
+      )}
+      {res.installment?.check === "NONE" && res.installmentId != null && (
+        <p className="mt-3 text-sm">ยังไม่ได้ระบุแผนผ่อน ส่งเลขอ้างอิงให้แอดมินเพื่อสอบถามแผนที่เหมาะกับคุณ</p>
       )}
 
       {/* ขั้นที่ 1 — ข้อความ */}

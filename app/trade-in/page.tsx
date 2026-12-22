@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Banknote, Clock, MessageCircle, ShieldCheck, UserPlus } from "lucide-react";
+import styles from "@/components/service/Service.module.css";
 import ServiceHero from "@/components/service/ServiceHero";
 import ServiceRequestForm from "@/components/service/ServiceRequestForm";
 import { SERVICES } from "@/lib/services";
@@ -26,8 +27,10 @@ const STEPS = [
 
 export default function BalloonPage() {
   return (
-    <div className="page-wrapper min-h-screen bg-bg-base">
+    <div className={styles.page}>
       <ServiceHero
+        service="BALLOON"
+        screeningUrl={SCREEN_VIA_LINE ? EXCHANGE_SCREENING_URL : undefined}
         badge="ประเมินราคาฟรี · ไม่มีค่าใช้จ่าย"
         title={SERVICES.BALLOON.label}
         highlight="เปลี่ยนเป็นเงินสดได้ทันที"
@@ -40,10 +43,8 @@ export default function BalloonPage() {
           { icon: Banknote, t: "วงเงินสูง", d: "ตีราคาตามรุ่นและสภาพจริง" },
         ]}
       />
-      <section className="container-dd py-8 md:py-12">
-        <div className="mx-auto max-w-3xl">
-          {SCREEN_VIA_LINE ? <LineScreening /> : <ServiceRequestForm initialServices={["BALLOON"]} />}
-        </div>
+      <section id="service-request" className={styles.serviceBody}>
+        {SCREEN_VIA_LINE ? <LineScreening /> : <ServiceRequestForm initialServices={["BALLOON"]} />}
       </section>
     </div>
   );
@@ -52,7 +53,7 @@ export default function BalloonPage() {
 /** เริ่มคัดกรองในแชท LINE OA ไอโฟนแลกเงิน แทนฟอร์มบนเว็บ */
 function LineScreening() {
   return (
-    <div className="rounded-3xl bg-yellow p-6 text-center md:p-10">
+    <div className="rounded-3xl bg-yellow p-4 text-center md:p-10">
       <h2 className="text-2xl font-bold text-text-heading md:text-3xl">เริ่มคัดกรองทาง LINE</h2>
       <p className="mt-2 text-sm font-medium text-text-heading/70 md:text-base">ใช้เวลาไม่กี่นาที ไม่มีค่าใช้จ่าย</p>
 

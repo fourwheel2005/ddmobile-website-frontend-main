@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { emptyTradeIn, PROBLEM_NONE, type TradeInForm } from "./tradeIn";
 import {
   buildServiceMessage, buildSubmitData, buildSubmitFormData, checkImageFile, galleryUrl, missingRequiredSlots, newSubmissionKey, serialOrSkuOf, shareFilesFor,
-  validateServiceRequest, MAX_TOTAL_BYTES,
+  serviceRequestIssue, validateServiceRequest, MAX_TOTAL_BYTES,
   type PhotoItem, type PhotoSlot, type ServiceRequestState,
 } from "./serviceRequest";
 
@@ -169,3 +169,29 @@ describe("ข้อความ LINE ใช้ยอดผ่อนที่ร�
   });
 });
 
+
+describe("serviceRequestIssue", () => {
+  const apply = state({ services: ["INSTALLMENT"], installment: { productName: "iPhone" }, idCard, consent: true });
+  it.each([
+    ["productName", { installment: { productName: " " } }],
+    ["idCard", { idCard: null, consent: false }],
+    ["consent", { consent: false }],
+    ["name", { form: form({ name: "" }) }],
+    ["tel", { form: form({ tel: "123" }) }],
+    ["address", { form: form({ zipcode: "" }) }],
+  ] as const)("points to %s in the same order as the submit validator", (field, patch) => {
+    const s = { ...apply, ...patch };
+    expect(serviceRequestIssue(s)).toEqual({ field, message: validateServiceRequest(s) });
+  });
+  it.each(["SELL", "BALLOON"] as const)("keeps %s attachments separate from the ID", async code => {
+    const s = state({ ...apply, services: [code, "INSTALLMENT"] });
+    const payload = buildSubmitFormData(s, "test", null);
+    expect(serviceRequestIssue(s)).toBeNull();
+    expect(payload.getAll("photos")).toHaveLength(5);
+    expect(payload.getAll("idCard")).toHaveLength(1);
+    expect(JSON.parse(await (payload.get("data") as Blob).text()).photoSlots).toEqual(FIVE.map(p => p.slot));
+    expect(serviceRequestIssue({ ...s, photos: [] })?.field).toBe(code === "SELL" ? "photos" : undefined);
+    expect([...buildSubmitFormData(apply, "test", null).keys()]).toEqual(["data", "idCard"]);
+    expect(buildSubmitFormData({ ...s, services: [code] }, "test", null).has("idCard")).toBe(false);
+  });
+});
