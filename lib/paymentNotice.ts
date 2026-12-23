@@ -6,6 +6,17 @@ import { PAYMENT_LINE_ID } from "@/lib/contact";
  */
 export const PAYMENT_NOTICE_PATH = "/payment-notice";
 
+/**
+ * ภาพตัวอย่างลิงก์ในแชท (LINE / Messenger / Facebook) — ต้นแบบ design/payment-notice/og-image.html
+ * แชทจำภาพเดิมตาม URL → เปลี่ยนภาพต้องเปลี่ยนชื่อไฟล์ (v2, v3, …)
+ */
+export const PAYMENT_NOTICE_OG_IMAGE = {
+  path: "/images/og/payment-notice-v1.jpg",
+  width: 1200,
+  height: 630,
+  alt: "ประกาศทางการจาก DDMOBILE: การชำระค่างวดและเงื่อนไขการผ่อน ชื่อผู้ทำสัญญาและชื่อบัญชีผู้โอนต้องเป็นชื่อเดียวกันเท่านั้น",
+} as const;
+
 /** บัญชีรับชำระค่างวดที่ถูกต้อง — แหล่งเดียวของหน้าประกาศ, ข้อความ LINE และการ์ดหลังบ้าน */
 export const PAYMENT_ACCOUNT = {
   bank: "ธนาคารกสิกรไทย",

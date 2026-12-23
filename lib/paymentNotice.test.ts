@@ -1,6 +1,7 @@
+import { statSync } from "node:fs";
 import { describe, it, expect } from "vitest";
 import {
-  AGREEMENT_TEXT, ID_CARD_MAX_BYTES, PAYMENT_ACCOUNT, PAYMENT_NOTICE_PATH, accountDigits, canShareFile, cleanContractName, idCardFileError,
+  AGREEMENT_TEXT, ID_CARD_MAX_BYTES, PAYMENT_ACCOUNT, PAYMENT_NOTICE_OG_IMAGE, PAYMENT_NOTICE_PATH, accountDigits, canShareFile, cleanContractName, idCardFileError,
   paymentAckLineUrl, paymentAckMessage, paymentNoticeShareMessage, paymentNoticeUrl,
 } from "./paymentNotice";
 import { EXCHANGE_LINE_ID, LINE_ID, PAYMENT_LINE_ID } from "./contact";
@@ -86,5 +87,13 @@ describe("รูปบัตรประชาชน", () => {
     expect(canShareFile({ share, canShare: () => false } as unknown as Navigator, file)).toBe(false);
     expect(canShareFile({ share, canShare: () => true } as unknown as Navigator, file)).toBe(true);
     expect(canShareFile({ share, canShare: () => { throw new Error("x"); } } as unknown as Navigator, file)).toBe(false);
+  });
+});
+
+describe("ภาพตัวอย่างลิงก์", () => {
+  it("ไฟล์มีอยู่จริงใน public และเล็กกว่า 300 KB (แชทโหลดทัน)", () => {
+    const size = statSync(new URL(`../public${PAYMENT_NOTICE_OG_IMAGE.path}`, import.meta.url)).size;
+    expect(size).toBeGreaterThan(10_000);
+    expect(size).toBeLessThan(300 * 1024);
   });
 });

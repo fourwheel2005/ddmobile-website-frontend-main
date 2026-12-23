@@ -11,11 +11,18 @@ import DbdLogo from "@/components/DbdLogo";
 import CompanyInfo from "@/components/CompanyInfo";
 import PaymentAckForm from "@/components/payment-notice/PaymentAckForm";
 import { PAYMENT_LINE_ID, TEL, TEL_HREF } from "@/lib/contact";
-import { PAYMENT_ACCOUNT, PAYMENT_NOTICE_PATH } from "@/lib/paymentNotice";
+import { PAYMENT_ACCOUNT, PAYMENT_NOTICE_OG_IMAGE, PAYMENT_NOTICE_PATH } from "@/lib/paymentNotice";
+import { SITE_ORIGIN } from "@/lib/securityHeaders";
 import {
   ADVANCE_PAYMENT_RULES, DAMAGE_RATES, DAMAGE_RULES, DEVICE_LIMIT_RULES, FULL_SETTLEMENT, REMINDER_RULES, SERVICE_FEE_RULES,
   UNLOCK_RULES, WARRANTY_RULES, splitEmphasis, type RuleDoc,
 } from "@/lib/paymentRules";
+
+// URL เต็มเสมอ: LINE / Facebook ไม่รับ og:image แบบ path สั้น
+const OG_IMAGE = {
+  url: `${SITE_ORIGIN}${PAYMENT_NOTICE_OG_IMAGE.path}`,
+  width: PAYMENT_NOTICE_OG_IMAGE.width, height: PAYMENT_NOTICE_OG_IMAGE.height, alt: PAYMENT_NOTICE_OG_IMAGE.alt, type: "image/jpeg",
+};
 
 export const metadata: Metadata = {
   title: "ประกาศการชำระค่างวดและเงื่อนไขการผ่อน | DD Mobile",
@@ -27,7 +34,9 @@ export const metadata: Metadata = {
     siteName: "DD Mobile",
     title: "📌 ประกาศจากดีดีโมบาย · การชำระค่างวดและเงื่อนไขการผ่อน",
     description: "ชื่อผู้ทำสัญญาและชื่อบัญชีผู้โอนต้องตรงกันเท่านั้น · กรุณาอ่านให้ครบและกดยืนยันรับทราบ",
+    images: [OG_IMAGE],
   },
+  twitter: { card: "summary_large_image", images: [OG_IMAGE.url] },
 };
 
 export const viewport = { themeColor: "#1D4ED8" };
