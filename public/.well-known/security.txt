@@ -1,0 +1,7 @@
+# แจ้งช่องโหว่ความปลอดภัยของ www.ddmobileshop.com
+# Report security vulnerabilities for www.ddmobileshop.com
+Contact: tel:+66839358181
+Contact: https://www.ddmobileshop.com/contact
+Expires: 2027-12-23T00:00:00.000Z
+Preferred-Languages: th, en
+Canonical: https://www.ddmobileshop.com/.well-known/security.txt
